@@ -1,0 +1,29 @@
+# Pinned to the exact versions this project's results were produced with
+# (source: .venv/bin/pip freeze on the dev machine). Install with:
+#
+#   python3.11 -m venv .venv
+#   .venv/bin/pip install -r requirements.txt
+#
+# dicee comes from the dice-group develop branch (0.3.3-era; native
+# TransE/TransH/MuRE/RotatE distances in dicee/models/real.py, no pykeen
+# dependency) -- a git dep rather than the PyPI wheel, which does not carry
+# those models.
+git+https://github.com/dice-group/dice-embeddings.git@develop#egg=dicee
+#
+# The numbers in this package were produced at develop commit
+# ec9b7b53517beac7c68114c2c68ae850bc35a3dc. Swap the @develop above for
+# @ec9b7b53517beac7c68114c2c68ae850bc35a3dc to pin that exact tree.
+
+torch==2.13.0
+pytorch-lightning==2.6.5
+torchmetrics==1.9.0
+torch-max-mem==0.1.4
+torch-ppr==0.0.8
+
+numpy==1.26.4
+pandas==3.0.3
+pyarrow==24.0.0
+scipy==1.17.1
+scikit-learn==1.9.0
+networkx==3.6.1
+matplotlib==3.11.0
