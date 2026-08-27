@@ -39,7 +39,7 @@ import networkx as nx
 
 from . import topology
 from .labeling import Knobs, Labeler, Signature, background_count_for_cf
-from .splits import (pattern_aware_split, premise_ablated_split, summarize_detour,
+from .splits import (pattern_aware_split, summarize_detour,
                      test_detour_lengths, verify_connected_split)
 
 
@@ -99,66 +99,7 @@ def generate_dataset(family, knobs: Knobs, signature: Signature | None,
 
     manifest = {
         "identity": {"family": family.name, "topo_seed": topo_seed,
-                     "label_seed": label_seed, "generator": "cyclopse-1.0"},
-        "requested": {"family_params": family.params,
-                      "knobs": vars(knobs),
-                      "signature": vars(signature),
-                      **({"cf_target": cf_target} if cf_target else {})},
-        "topology": {k: v for k, v in topo.items() if k != "hubs"} | {"n_hubs": len(topo["hubs"])},
-        "realized": labeled.realized,
-        "violations": labeled.violations,
-        "splits": parts["stats"] | {"invariant_problems": problems,
-                                    "test_detour": summarize_detour(detour)},
-    }
-    with open(out / "manifest.json", "w") as f:
-        json.dump(manifest, f, indent=1)
-    return manifest
-
-
-def generate_ablated_dataset(family, knobs: Knobs, signature: Signature | None,
-                             topo_seed: int, label_seed: int, outdir: str,
-                             cf_target: float | None = None,
-                             test_frac: float = 0.1,
-                             ablate_roles: tuple = ("inverse",)) -> dict:
-    """Paired premise-ablation control for generate_dataset (item D of the
-    mediation-chain plan). Same topo_seed/label_seed/cf_target, so
-    topology, labeling and the split's test.txt are IDENTICAL to the plain
-    generate_dataset cell -- the only difference: for every held-out
-    `ablate_roles` test triple, its entailing partner (the reverse
-    direction, still in train under the plain split) is ALSO removed from
-    train. Delta = MRR(paired plain cell's inverse slice) -
-    MRR(this cell's inverse slice) is the rule-use signal with
-    interpolation subtracted out.
-
-    Same file layout as generate_dataset, plus
-    manifest.splits.n_ablated_premises."""
-    G, labeled, topo, signature = _build_labeled(
-        family, knobs, signature, topo_seed, label_seed, cf_target)
-
-    rows = [(t.h, t.r, t.t) for t in labeled.triples]
-    parts = premise_ablated_split(rows, test_frac=test_frac, seed=label_seed + 1,
-                                  ablate_roles=ablate_roles)
-    problems = verify_connected_split(parts["train"], parts["test"], rows)
-    detour = test_detour_lengths(parts["train"], parts["test"])
-
-    out = Path(outdir)
-    os.makedirs(out, exist_ok=True)
-    with open(out / "full_graph.txt", "w") as f:
-        for t in labeled.triples:
-            f.write(t.line() + "\n")
-    for fname, key in (("train.txt", "train"), ("test.txt", "test")):
-        with open(out / fname, "w") as f:
-            for h, r, t in parts[key]:
-                f.write(f"{h}\t{r}\t{t}\n")
-    with open(out / "pattern_registry.json", "w") as f:
-        json.dump(labeled.registry, f, indent=1)
-    with open(out / "detour_lengths.json", "w") as f:
-        json.dump({f"{h}\t{r}\t{t}": d for (h, r, t), d in detour.items()}, f, indent=1)
-
-    manifest = {
-        "identity": {"family": family.name, "topo_seed": topo_seed,
-                     "label_seed": label_seed, "generator": "cyclopse-1.0",
-                     "split_protocol": "premise_ablated", "ablate_roles": list(ablate_roles)},
+                     "label_seed": label_seed, "generator": "planar-kge-1.0"},
         "requested": {"family_params": family.params,
                       "knobs": vars(knobs),
                       "signature": vars(signature),

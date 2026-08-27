@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# sec:res-dose, Figure fig:dose (fig1_seedavg_load_response_h1.pdf) -- does
-# Train Hits@1 fall monotonically with the reuse index beta/|R| when only
-# the background-vocabulary size varies (skeleton, seed, beta, edge set all
-# held fixed)? Bipartite, Grid, Flip-triangulation, Apollonian only (the
-# four skeletons Figure 1 plots) -- not the other three families.
+# Figure 2 (Relation reuse within a fixed skeleton) -- does Train Hits@1
+# fall monotonically with the reuse index beta/|R| when only the
+# background-vocabulary size varies (skeleton, seed, beta, edge set all
+# held fixed)? Bipartite, Grid, Flip-triangulation, Apollonian only -- not
+# the other three families.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
@@ -22,5 +22,5 @@ echo "== training (sequential, single process) =="
 "$PY" main.py sweep load_sweep
 
 echo
-echo "Done. Results land in Experiments/nr50_e300/load_sweep_<tag>_*."
-echo "Plot: src/evaluation/dose_response.py"
+echo "Done. Results land in Experiments/load_sweep_<tag>_<cell>_<model>_nr050_e300_real/."
+echo "Plot: notebooks/analysis.ipynb, section 5.2"

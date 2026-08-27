@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Discussion (sec:discussion) -- the matched non-planar control: the SAME
+# Discussion -- the matched non-planar control: the SAME
 # beta=1995 chorded-ring cells 04_holdout_generalization.sh generates
 # (matched to Apollonian in |V|=1000, |E|=2994, beta=1995, no symmetric
 # pairs), here trained under --protocol realization instead of
@@ -26,4 +26,4 @@ done
 
 echo
 echo "Done. Mean over the 10 vocabulary points x 5 seeds, same convention as"
-echo "tab:betamatched (04_holdout_generalization.sh)."
+echo "Table 4 (04_holdout_generalization.sh): notebooks/analysis.ipynb, section 7"

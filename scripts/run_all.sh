@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs every scripts/01..11_*.sh reproduction-checklist experiment's
-# generation + training step in order, mirroring new_v2.tex's own section
+# generation + training step in order, mirroring the paper's own section
 # order (Experimental Observations, then Mechanism and Interventions, then
 # Discussion). Sequential throughout, single process -- this package makes
 # no attempt at scheduling/parallelism; drive main.py yourself with your

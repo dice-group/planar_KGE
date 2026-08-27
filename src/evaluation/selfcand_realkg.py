@@ -13,8 +13,8 @@ candidate list. Define
 
     P_self = P[ phi(h, r, h) > phi(h, r, t) ]
 
-over eligible test rows. The paper's bound is Hits@1 <= 1 - P_self: whenever
-the self candidate outscores the true tail, the true tail cannot rank first.
+over eligible test rows. This bounds Hits@1 <= 1 - P_self: whenever the
+self candidate outscores the true tail, the true tail cannot rank first.
 This script reports both sides so the bound can be checked rather than
 asserted.
 
@@ -34,11 +34,9 @@ statement -- does the self candidate win the comparison), and `P_self` over
 rows where it is additionally unmasked (the statement that binds Hits@1).
 On graphs with no reflexive edges these coincide.
 
-    .venv/bin/python src/evaluation/selfcand_realkg.py \
-        --runs 'Experiments/pilot_realkg/wn18rr_*_uniform_s*' \
-        --out Experiments/pilot_realkg/selfcand.json
+`collect(runs_glob)` runs `self_candidate_rate` over every run dir matching
+a glob, e.g. 'Experiments/selfcand_wn18rr/*'.
 """
-import argparse
 import glob
 import json
 import sys
@@ -133,20 +131,15 @@ def self_candidate_rate(run_dir: str, graph_path: str, eval_path: str,
     }
 
 
-def main():
-    ap = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs", required=True, help="glob over run dirs")
-    ap.add_argument("--out", default="")
-    ap.add_argument("--device", default=None,
-                    help="force a device, e.g. cpu, to stay off a busy GPU")
-    a = ap.parse_args()
-
+def collect(runs_glob: str, device: str | None = None, verbose=True) -> list[dict]:
+    """self_candidate_rate() over every run dir matching `runs_glob`,
+    resolving each run's dataset/model/seed from its own train_config.json."""
     rows = []
-    for run in sorted(glob.glob(a.runs)):
+    for run in sorted(glob.glob(runs_glob)):
         cfg_p = Path(run) / "train_config.json"
         if not cfg_p.exists():
-            print(f"skip {run}: no train_config.json", flush=True)
+            if verbose:
+                print(f"skip {run}: no train_config.json", flush=True)
             continue
         cfg = json.loads(cfg_p.read_text())
         base = Path(cfg["dataset"])
@@ -154,21 +147,16 @@ def main():
             base = ROOT / cfg["dataset"]
         graph, ev_path = str(base / "full_graph.txt"), str(base / "test.txt")
         try:
-            r = self_candidate_rate(run, graph, ev_path, device=a.device)
+            r = self_candidate_rate(run, graph, ev_path, device=device)
         except Exception as e:                       # keep going over a sweep
-            print(f"FAIL {Path(run).name}: {type(e).__name__}: {e}", flush=True)
+            if verbose:
+                print(f"FAIL {Path(run).name}: {type(e).__name__}: {e}", flush=True)
             continue
         r["dataset"], r["model"] = cfg["dataset"], cfg["model"]
         r["sampler"] = (cfg.get("extra") or {}).get("sampler_mode", "")
         r["seed"] = cfg.get("seed")
         rows.append(r)
-        print(f"{r['run']:38s} P_self={r['P_self']:.4f} "
-              f"H@1={r['H@1_tail']:.4f} slack={r['bound_slack']:+.4f}", flush=True)
-
-    if a.out:
-        Path(a.out).write_text(json.dumps(rows, indent=2))
-        print(f"\nwrote {a.out} ({len(rows)} runs)")
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+        if verbose:
+            print(f"{r['run']:38s} P_self={r['P_self']:.4f} "
+                  f"H@1={r['H@1_tail']:.4f} slack={r['bound_slack']:+.4f}", flush=True)
+    return rows

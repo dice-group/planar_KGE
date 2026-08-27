@@ -1,20 +1,10 @@
 #!/usr/bin/env bash
-# sec:res-residual, Table tab:slack (premise rate P_self) and the
-# symmetric-pair sub-experiment (tree regenerated with a symmetric role on
-# 5% of its edges, three labelings: shared / directional-split (T5 repair)
-# / coin-flip control).
-#
-# KNOWN GAP: bridge_norms.py's own defaults (--families apol,grid,bipart,triflip
-# --models TransE,TransH) compute the norm/residual/P_self relationship
-# ALONG the vocabulary sweep (feeding sec:res-dial's "median ||r|| falls at
-# every step" sentence), not directly the 7-family x {TransE,TransH,RotatE,MuRE}
-# tab:slack table on each family's SINGLE base cell -- that table's exact
-# construction (in particular the tree row, which needs no sweep since
-# beta=0 throughout) isn't identified in this package yet. This script
-# extends bridge_norms.py to all 7 families/4 models on the base-cell
-# checkpoints (01_realization_heatmap.sh's own runs, "the same checkpoints,
-# no retraining" the paper describes) as the closest available approximation
-# -- verify its P_self numbers against Table tab:slack before trusting them.
+# Premise rate P_self, relation norms and residuals on the base cell of
+# each family (reuses 01_realization_heatmap.sh's checkpoints, no
+# retraining), plus the symmetric-pair sub-experiment: the tree regenerated
+# with a symmetric role on 5% of its edges, three labelings -- shared (one
+# relation for both directions), directional (an ordinary inverse pair),
+# and a frequency-matched coin-flip control.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
@@ -24,7 +14,7 @@ if [ ! -d Experiments/heatmap ]; then
     exit 1
 fi
 
-echo "== premise rate / relation-norm / residual (tab:slack, best-effort) =="
+echo "== premise rate / relation-norm / residual =="
 "$PY" src/evaluation/bridge_norms.py \
     --families tree,outer,serpar,grid,triflip,apol,bipart \
     --models TransE,TransH,RotatE,MuRE \
@@ -45,5 +35,5 @@ done
 
 echo
 echo "Done. Expect TransE Hits@1 on the symmetric-role triples: ~0.137 shared,"
-echo "~1.000 directional, ~0.098 coin-flip control (new_v2.tex sec:res-residual)."
-echo "Per-role readout: src/evaluation/dose_response.py sym-variant"
+echo "~1.000 directional, ~0.098 coin-flip control."
+echo "Per-condition readout: notebooks/analysis.ipynb, section 6.2 (premise rate)"

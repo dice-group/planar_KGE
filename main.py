@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""paper_repro -- minimal reproduction package for new_v2.tex.
+"""paper_repro -- minimal reproduction package for the paper.
 
 Three parts, one entry point:
   patternkg   generates synthetic planar KGs (KGs/synthetic_planar/<cell>/)
@@ -14,7 +14,7 @@ Usage:
                                               [--models TransE,DistMult,RotatE]
                                               [--protocol realization|generalization|both]
                                               [--embedding_dim 32] [--num_epochs 300]
-                                              [--engine local|dicee] [--sampling uniform|self_only]
+                                              [--sampling uniform|self_only]
   .venv/bin/python main.py evaluate    [same selectors as train, minus --eval_model]
   .venv/bin/python main.py run         [same selectors as train]   # train+evaluate
 
@@ -32,16 +32,14 @@ Each trained (protocol, model) combo is written to its own directory
 (resolve_run_dirs): --experiment_dir DIR given -> that literal path;
 omitted -> a fresh Experiments/<timestamp> directory per combo.
 
---engine local (default) uses the vendored KGE models (src/kge_models/);
---engine dicee falls back to dicee's own model/loss code (a cross-check
-path, not expected to match the local engine's numbers past ~2 decimal
-places at the same hyperparameters -- see README.md's parity note).
---sampling uniform (default) is the paper's own baseline negative sampler;
---sampling self_only is the one intervention new_v2.tex reports
-(sec:res-negsample): one of the negative slots is reserved for the query's
-own opposite entity. --freeze_relation_scaling is the MuRE ablation of
-sec:res-capacity (pins MuRE's relation scaling to ones, giving it TransE's
-relation map exactly).
+Training uses the vendored KGE models (src/kge_models/), a line-for-line
+port of dicee 0.3.3's model/loss code -- see kge_models/base.py's module
+docstring for exactly what was ported.
+--sampling uniform (default) is the baseline negative sampler;
+--sampling self_only is the one intervention on it: one of the negative
+slots is reserved for the query's own opposite entity.
+--freeze_relation_scaling is the MuRE ablation that pins MuRE's relation
+scaling to ones, giving it TransE's relation map exactly.
 
 See exp_runner/trainer.py's module docstring for the full design rationale.
 """
@@ -115,19 +113,19 @@ def resolve_roster(args) -> ModelRoster:
     eval_at_epochs = tuple(int(e) for e in args.eval_at_epochs.split(",") if e.strip())
     return ModelRoster(models=tuple(models), dim=args.embedding_dim, epochs=args.num_epochs,
                        neg_ratio=args.neg_ratio, batch_size=args.batch_size,
-                       lr=args.lr, seed=args.seed, optim=args.optim,
+                       lr=args.lr, seed=args.seed,
                        scoring_technique=args.scoring_technique, num_core=args.num_core,
                        eval_every_n_epochs=args.eval_every_n_epochs, eval_at_epochs=eval_at_epochs,
-                       extra=args.dicee_args, engine=args.engine, sampling=args.sampling,
+                       extra=args.dicee_args, sampling=args.sampling,
                        freeze_relation_scaling=args.freeze_relation_scaling)
 
 
 def print_roster(roster: ModelRoster) -> None:
-    print(f"[defaults] engine={roster.engine} sampling={roster.sampling} "
+    print(f"[defaults] sampling={roster.sampling} "
          f"scoring_technique={roster.scoring_technique} "
          f"embedding_dim={roster.dim} num_epochs={roster.epochs} lr={roster.lr} "
          f"batch_size={roster.batch_size} neg_ratio={roster.neg_ratio} "
-         f"seed={roster.seed} optim={roster.optim} num_core={roster.num_core}"
+         f"seed={roster.seed} num_core={roster.num_core}"
          + (" freeze_relation_scaling" if roster.freeze_relation_scaling else "")
          + (f" eval_every_n_epochs={roster.eval_every_n_epochs}" if roster.eval_every_n_epochs else "")
          + (f" eval_at_epochs={list(roster.eval_at_epochs)}" if roster.eval_at_epochs else "")
@@ -344,19 +342,12 @@ def main():
                        f"(default: {ROSTER_DEFAULTS['neg_ratio']})")
         p.add_argument("--seed", type=int, default=ROSTER_DEFAULTS["seed"],
                        help=f"default: {ROSTER_DEFAULTS['seed']}")
-        p.add_argument("--optim", default=ROSTER_DEFAULTS["optim"],
-                       help=f"default: {ROSTER_DEFAULTS['optim']} (the local "
-                       "engine supports SGD/Adam/AdamW/NAdam/Adagrad/ASGD only)")
-        p.add_argument("--engine", default=ROSTER_DEFAULTS["engine"], choices=["local", "dicee"],
-                       help=f"training engine (default: {ROSTER_DEFAULTS['engine']}) -- "
-                       "see main.py's module docstring")
         p.add_argument("--sampling", default=ROSTER_DEFAULTS["sampling"],
-                       choices=sorted(["uniform", "self_only", "exclude_self", "cycle_pool", "hybrid"]),
+                       choices=sorted(["uniform", "self_only"]),
                        help=f"NegSample negative-sampling mode (default: "
-                       f"{ROSTER_DEFAULTS['sampling']}) -- new_v2.tex only uses "
-                       "uniform and self_only, see exp_runner/hard_negative.py")
+                       f"{ROSTER_DEFAULTS['sampling']}), see exp_runner/hard_negative.py")
         p.add_argument("--freeze_relation_scaling", action="store_true",
-                       help="MuRE-only ablation (sec:res-capacity): pin MuRE's "
+                       help="MuRE-only ablation: pin MuRE's "
                        "relation-scaling table to ones, giving it TransE's "
                        "relation map exactly")
         p.add_argument("--eval_every_n_epochs", type=int, default=ROSTER_DEFAULTS["eval_every_n_epochs"],
@@ -394,8 +385,8 @@ def main():
     p_gen.set_defaults(func=cmd_generate)
 
     p_dial = sub.add_parser(
-        "dial", help="generate a paper-specific sweep beyond the default suite "
-        "(sec:res-dose/-frequency/-holdout/-residual/-dial); omit --name to list them")
+        "dial", help="generate a sweep beyond the default cell suite -- "
+        "vocabulary/subdivision/r-axis/symmetric dials; omit --name to list them")
     p_dial.add_argument("name", nargs="?", default=None,
                         help="dial name (see patternkg/dials.py's DIALS registry)")
     p_dial.add_argument("--params", type=json.loads, default={},
@@ -405,9 +396,9 @@ def main():
     p_dial.set_defaults(func=cmd_dial)
 
     p_sweep = sub.add_parser(
-        "sweep", help="run a paper-specific multi-run training grid beyond "
-        "single-cell train/evaluate (sec:res-dose/-capacity/-negsample/-rankone); "
-        "omit --name to list them")
+        "sweep", help="run a multi-run training grid beyond single-cell "
+        "train/evaluate -- load-sweep/capacity/negsample/realkg-cities "
+        "grids; omit --name to list them")
     p_sweep.add_argument("name", nargs="?", default=None,
                          help="sweep name (see exp_runner/sweeps.py's SWEEPS registry)")
     p_sweep.add_argument("--params", type=json.loads, default={},

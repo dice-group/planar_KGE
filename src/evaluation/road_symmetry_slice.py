@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""road_symmetry_slice.py -- separating the two routes to the road collapse.
+"""road_symmetry_slice.py -- separating two routes to the road-network
+realization deficit: cyclic structure (many cycles over a 30--47 relation
+vocabulary) vs. symmetric pairs (a majority of segments stored in both
+directions under one relation name).
 
-A road network carries both structural properties the paper blames for the
-translational deficit at once: many cycles over a 30--47 relation vocabulary
-(the cyclic route of Sections 5--6.4), and a majority of segments stored in
-both directions under one relation name (the symmetric-pair route of the
-antiparallel-pair identity). The aggregate city numbers cannot tell them
-apart.
-
-This splits the full-graph realization set of each city in two:
+`collect()` splits the full-graph realization set of each city in two:
 
   symmetric      triples (h, r, t) whose reverse (t, r, h) carries the SAME
                  relation name and is also in the graph
@@ -17,16 +13,8 @@ This splits the full-graph realization set of each city in two:
 and reports filtered MRR / Hits@1 / Hits@3 / Hits@10 on each slice, plus the
 premise rate P_self on each slice. The filter index is always built from the
 whole graph -- only the evaluated rows are restricted, so this is a slice of
-the paper's own realization protocol and not a different one.
-
-If the translational models are still at the floor on the non-symmetric slice
-(largest on Paris, 63.9% of its triples) then the symmetric-pair route is not
-what drives the collapse. If they recover on it, the road result decomposes.
-
-    .venv/bin/python src/evaluation/road_symmetry_slice.py \
-        --out paper_exp/08_realworld_roads/results/symmetry_slice.json
+the realization protocol, not a different one.
 """
-import argparse
 import json
 import sys
 from collections import defaultdict
@@ -41,22 +29,19 @@ from evaluation.evaluator import _index, _read_triples, _vocab  # noqa: E402
 from evaluation.fast_evaluator import FastEvaluator  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-RESULTS = ROOT / "paper_exp" / "08_realworld_roads" / "results"
 EXPS = ROOT / "Experiments"
 CITIES = ("berlin", "rome", "paris")
 MODELS = ("TransE", "TransH", "RotatE", "MuRE", "DistMult", "ComplEx")
 
 
 def seed_runs(city: str, model: str) -> list[Path]:
-    """The five seeds of one city/model cell, in seed order. Seed 0 is the
-    original base run under Experiments/realkg_base; 1--4 were filled in by
-    two later top-up sweeps under their own directories, so they are
-    collected by glob rather than by pattern. paper_exp mirrors these but
-    carries only the reports, not the checkpoints."""
+    """The five seeds of one city/model cell, in seed order. Seed 0 (the
+    `main.py sweep realkg_cities` run) and seeds 1-4 (explicit
+    `--experiment_dir` train calls) both land under Experiments/realkg_base/,
+    per 10_realworld_roads.sh's own naming."""
     runs = [EXPS / "realkg_base" / f"{city}_{model}_nr050_e300_d32_real"]
     for s in range(1, 5):
-        runs += sorted(EXPS.glob(
-            f"cities_*/cities_*__{city}_{model}_ns50_d32_e300_s{s}_real"))
+        runs.append(EXPS / "realkg_base" / f"{city}_{model}_s{s}_real")
     return [p for p in runs if (p / "model.pt").exists()]
 
 
@@ -156,28 +141,24 @@ def slice_metrics(res: dict, sel: np.ndarray) -> dict:
             "n_eligible": int(elig.sum())}
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(RESULTS / "symmetry_slice.json"))
-    ap.add_argument("--cities", nargs="*", default=list(CITIES))
-    ap.add_argument("--models", nargs="*", default=list(MODELS))
-    args = ap.parse_args()
-
+def collect(cities=CITIES, models=MODELS, out_path: Path | None = None, verbose=True) -> dict:
     out: dict = {}
-    for city in args.cities:
+    for city in cities:
         graph = ROOT / "KGs" / "osm_cities" / city / "full_graph.txt"
         triples = _read_triples(str(graph))
         sym = symmetric_mask(triples)
         out.setdefault("_graphs", {})[city] = {
             "n_triples": len(triples), "n_symmetric": int(sym.sum()),
             "symmetric_fraction": float(sym.mean())}
-        print(f"{city}: {sym.sum()}/{len(triples)} symmetric "
-              f"({100 * sym.mean():.1f}%)", flush=True)
+        if verbose:
+            print(f"{city}: {sym.sum()}/{len(triples)} symmetric "
+                  f"({100 * sym.mean():.1f}%)", flush=True)
 
-        for model in args.models:
+        for model in models:
             runs = seed_runs(city, model)
             if not runs:
-                print(f"  {model}: no runs", flush=True)
+                if verbose:
+                    print(f"  {model}: no runs", flush=True)
                 continue
             per_seed: dict = defaultdict(list)
             for run in runs:
@@ -185,10 +166,11 @@ def main() -> None:
                 for name, sel in (("all", np.ones_like(sym)),
                                   ("symmetric", sym), ("non_symmetric", ~sym)):
                     per_seed[name].append(slice_metrics(res, sel))
-                print(f"  {model} {run.name}: "
-                      f"H@1 all={per_seed['all'][-1]['H@1']:.4f} "
-                      f"nonsym={per_seed['non_symmetric'][-1]['H@1']:.4f}",
-                      flush=True)
+                if verbose:
+                    print(f"  {model} {run.name}: "
+                          f"H@1 all={per_seed['all'][-1]['H@1']:.4f} "
+                          f"nonsym={per_seed['non_symmetric'][-1]['H@1']:.4f}",
+                          flush=True)
             cell = {}
             for name, rows in per_seed.items():
                 cell[name] = {"n_seeds": len(rows), "n": rows[0]["n"],
@@ -198,11 +180,6 @@ def main() -> None:
                     cell[name][key] = float(np.mean(vals)) if vals else None
                     cell[name][key + "_sd"] = float(np.std(vals, ddof=0)) if vals else None
             out[f"{city}/{model}"] = cell
-            Path(args.out).write_text(json.dumps(out, indent=1))
-
-    Path(args.out).write_text(json.dumps(out, indent=1))
-    print(f"wrote {args.out}")
-
-
-if __name__ == "__main__":
-    main()
+            if out_path:
+                out_path.write_text(json.dumps(out, indent=1))
+    return out

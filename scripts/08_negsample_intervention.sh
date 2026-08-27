@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
-# sec:res-negsample, Table tab:negsample -- the reserved-negative-slot
-# intervention. One of the fifty negative slots is reserved for the
+# Table 7 (Intervening on the negative sampler) -- the reserved-negative-
+# slot intervention. One of the fifty negative slots is reserved for the
 # query's own opposite entity (--sampling self_only), the rest drawn
 # uniformly. Delta is against 01_realization_heatmap.sh's own baseline
-# (the paper reuses those numbers directly, no separate uniform-arm
-# retrain -- "Baselines are the Hits@1 of Figure fig:heatmap").
-#
-# KNOWN GAP: the eval-time exclude-self-entity variant ("excluding the
-# query's own entity from the candidate set during evaluation, with
-# training unchanged") is a different intervention from this one -- an
-# evaluator-side filter on the 01 checkpoints, not a training change. Not
-# yet wired to a script in this package.
+# (Figure 1's own Hits@1), no separate uniform-arm retrain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
@@ -37,5 +30,4 @@ for cell in $CELLS; do
 done
 
 echo
-echo "Done. Delta = Experiments/negsample_selfonly/<cell>_s<seed>_<model>'s Hits@1"
-echo "minus Experiments/heatmap/<cell>_s<seed>_<model>'s Hits@1, averaged over 5 seeds."
+echo "Done. Delta table: notebooks/analysis.ipynb, section 6.5 (negative sampler)"

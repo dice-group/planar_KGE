@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sec:res-roads, Table tab:cities -- Berlin/Paris/Rome OSM drive networks,
+# Table 8 (Planar road networks) -- Berlin/Paris/Rome OSM drive networks,
 # realization protocol, 6 models, 5 seeds. Plus the symmetric-pair vs
 # cyclic-route slice and the reserved-slot intervention on the same cities.
 # Raw OSM source is no longer available upstream; this package ships the
@@ -32,5 +32,5 @@ echo "Sequential, single process -- do NOT parallelize (see sweeps.SelfslotRoads
 "$PY" main.py sweep selfslot_roads --params '{"seeds":[0,1,2,3,4]}'
 
 echo
-echo "Done. Seed-0 summary: Experiments/realkg_base/realkg_base_summary.json"
-echo "(cross-seed aggregation is manual -- read eval_report.json per run)."
+echo "Done. Table 8, symmetric-pair slice, reserved-slot intervention:"
+echo "  notebooks/analysis.ipynb, section 6.7"

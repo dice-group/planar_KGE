@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# sec:res-rankone, Figure fig:selfcand -- the self-candidate rate S on the
+# Figure 4 (The self-candidate rate) -- the self-candidate rate S on the
 # base cells of tree/apol/grid/triflip (reuses 01_realization_heatmap.sh's
 # checkpoints, no retraining) and on WN18RR (trained here, NegSample and
-# KvsAll). new_v2.tex uses WN18RR only, not FB15k-237.
-#
-# KNOWN GAP: the held-out-triples self-candidate check (230 triples per
-# family, drawn from top/bottom terciles of edge participation in a cycle
-# basis) has no identified generator/selection script in this package.
+# KvsAll). The paper uses WN18RR only, not FB15k-237.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
@@ -28,10 +24,15 @@ for seed in 0 1 2 3 4; do
 done
 
 echo
-echo "== self-candidate rate S =="
+echo "== self-candidate rate S, WN18RR =="
+"$PY" src/evaluation/selfcand_realkg.py \
+    --runs 'Experiments/selfcand_wn18rr/*' \
+    --out Experiments/selfcand_wn18rr/selfcand.json
+
+echo
+echo "== self-candidate rate S, synthetic cells =="
 "$PY" src/evaluation/mechanism_probes.py self-candidate-ranks --help
 echo
 echo "mechanism_probes.py needs an explicit --run_dir per checkpoint; see"
-echo "--help above. Point it at Experiments/heatmap/{tree,apol,grid,triflip}_s*/"
-echo "for the synthetic side and Experiments/selfcand_wn18rr/*/ for WN18RR."
-echo "Figure: src/evaluation/selfcand_figures.py"
+echo "--help above. Point it at Experiments/heatmap/{tree,apol,grid,triflip}_s*/."
+echo "Figure: notebooks/analysis.ipynb, section 6.4 (self-candidate rate)"

@@ -1,7 +1,7 @@
 """Cheap topology stats: cyclic load (beta) and the hub list cardinality
-patterns are placed on. Replaces the full motif inventory (triangle packing,
-K4 census) from the original framework — not needed once composition/
-transitive pattern injection is dropped (see labeling.py)."""
+patterns are placed on. No motif inventory (triangle packing, K4 census) --
+not needed since composition/transitive pattern injection isn't used here
+(see labeling.py)."""
 
 import networkx as nx
 

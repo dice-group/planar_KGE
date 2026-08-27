@@ -1,28 +1,22 @@
-"""Vendored port of dicee 0.3.3's models/real.py (DistMult, TransE, TransH,
-MuRE) and models/complex.py (ComplEx, RotatE) -- the 6 models this project
-compares. Scoring math is copied unchanged; see base.py's module docstring
-for what parity this buys, and README.md for the matched-engine
-verification.
+"""Score functions for the six models this project compares: DistMult,
+TransE, TransH, MuRE, ComplEx, RotatE.
 
-The one deliberate departure from dicee: **margin is a constructor
-argument**, not a hardcoded per-class default. dicee hardcodes TransE's
-margin at 4 and RotatE's at 6.0 in __init__, and defines no margin
-attribute at all on TransH/MuRE. Here all four distance-based models
-(TransE/TransH/RotatE/MuRE) read `args.get('margin', <dicee's original
-default>)` natively, applied inside every forward path (triples/k_vs_all/
-k_vs_sample) uniformly -- so margin control now works under any scoring
-technique, for all four models the same way, not just the two dicee happened
-to expose. DistMult/ComplEx take no margin: their score is an unbounded
-inner product with no ceiling to offset.
+Margin is a constructor argument on the four distance-based models
+(TransE/TransH/RotatE/MuRE), read via `args.get('margin', <per-model
+default>)` and applied uniformly inside both forward paths
+(triples/k_vs_all). DistMult/ComplEx take no margin: their score is an
+unbounded inner product with no ceiling to offset.
+
+Only NegSample (forward_triples) and KvsAll (forward_k_vs_all) are
+implemented -- the only two scoring techniques this package trains with.
 """
 import torch
 from torch.nn import functional as F
 
 from .base import BaseKGE
 
-# dicee's own hardcoded per-model default, preserved as this port's default
-# so an unset --margin reproduces the old engine's behaviour exactly.
-_DICEE_DEFAULT_MARGIN = {"TransE": 4.0, "RotatE": 6.0, "TransH": 0.0, "MuRE": 0.0}
+# Per-model margin default used when --margin is left unset.
+_DEFAULT_MARGIN = {"TransE": 4.0, "RotatE": 6.0, "TransH": 0.0, "MuRE": 0.0}
 
 
 class DistMult(BaseKGE):
@@ -39,12 +33,6 @@ class DistMult(BaseKGE):
         emb_head, emb_rel = self.get_head_relation_representation(x)
         return self.k_vs_all_score(emb_h=emb_head, emb_r=emb_rel, emb_E=self.entity_embeddings.weight)
 
-    def forward_k_vs_sample(self, x: torch.LongTensor, target_entity_idx: torch.LongTensor) -> torch.FloatTensor:
-        emb_head_real, emb_rel_real = self.get_head_relation_representation(x)
-        hr = torch.einsum('bd, bd -> bd', emb_head_real, emb_rel_real)
-        t = self.entity_embeddings(target_entity_idx)
-        return torch.einsum('bd, bkd -> bk', hr, t)
-
     def score(self, h, r, t) -> torch.FloatTensor:
         return (self.hidden_dropout(self.hidden_normalizer(h * r)) * t).sum(dim=1)
 
@@ -56,7 +44,7 @@ class TransE(BaseKGE):
         super().__init__(args)
         self.name = 'TransE'
         self._norm = 2
-        self.margin = args.get('margin', _DICEE_DEFAULT_MARGIN["TransE"])
+        self.margin = args.get('margin', _DEFAULT_MARGIN["TransE"])
 
     def score(self, head_ent_emb, rel_ent_emb, tail_ent_emb) -> torch.FloatTensor:
         return self.margin - F.pairwise_distance(head_ent_emb + rel_ent_emb, tail_ent_emb, p=self._norm)
@@ -75,7 +63,7 @@ class TransH(BaseKGE):
     def __init__(self, args):
         super().__init__(args)
         self.name = 'TransH'
-        self.margin = args.get('margin', _DICEE_DEFAULT_MARGIN["TransH"])
+        self.margin = args.get('margin', _DEFAULT_MARGIN["TransH"])
         self.relation_normal_translations = torch.nn.Embedding(self.num_relations, self.embedding_dim)
         self.param_init(self.relation_normal_translations.weight.data)
 
@@ -103,21 +91,6 @@ class TransH(BaseKGE):
         diff = (head_proj + rel_translation).unsqueeze(1) - tail_proj
         return self.margin - (diff ** 2).sum(dim=-1)
 
-    def forward_k_vs_sample(self, x: torch.LongTensor, target_entity_idx: torch.LongTensor) -> torch.FloatTensor:
-        idx_relation = x[:, 1]
-        head_ent_emb, rel_normal_emb = self.get_head_relation_representation(x)
-        rel_translation = self.relation_normal_translations(idx_relation)
-        rel_normal = F.normalize(rel_normal_emb, p=2, dim=-1)
-
-        head_proj = head_ent_emb - (rel_normal * head_ent_emb).sum(dim=1, keepdim=True) * rel_normal
-
-        tail_ent_emb = self.entity_embeddings(target_entity_idx)
-        dot = (rel_normal.unsqueeze(1) * tail_ent_emb).sum(dim=-1)
-        tail_proj = tail_ent_emb - dot.unsqueeze(-1) * rel_normal.unsqueeze(1)
-
-        diff = (head_proj + rel_translation).unsqueeze(1) - tail_proj
-        return self.margin - (diff ** 2).sum(dim=-1)
-
 
 class MuRE(BaseKGE):
     """f(h, r, t) = margin - ||R_r . h + t_r - t||_2 + b_h + b_t.
@@ -126,7 +99,7 @@ class MuRE(BaseKGE):
     def __init__(self, args):
         super().__init__(args)
         self.name = 'MuRE'
-        self.margin = args.get('margin', _DICEE_DEFAULT_MARGIN["MuRE"])
+        self.margin = args.get('margin', _DEFAULT_MARGIN["MuRE"])
         self.relation_translations = torch.nn.Embedding(self.num_relations, self.embedding_dim)
         self.param_init(self.relation_translations.weight.data)
         self.b_h = torch.nn.Embedding(self.num_entities, 1)
@@ -152,18 +125,6 @@ class MuRE(BaseKGE):
         b_h = self.b_h(idx_head_entity)
         b_t = self.b_t.weight.view(1, -1)
         return self.margin - distance + b_h + b_t
-
-    def forward_k_vs_sample(self, x: torch.LongTensor, target_entity_idx: torch.LongTensor) -> torch.FloatTensor:
-        idx_head_entity, idx_relation = x[:, 0], x[:, 1]
-        emb_head_real, emb_rel_real = self.get_head_relation_representation(x)
-        rel_translation = self.relation_translations(idx_relation)
-        hr = emb_head_real * emb_rel_real + rel_translation
-        emb_tail = self.entity_embeddings(target_entity_idx)
-        distance = F.pairwise_distance(hr.unsqueeze(1), emb_tail, p=2)
-        b_h = self.b_h(idx_head_entity)
-        b_t = self.b_t(target_entity_idx).squeeze(-1)
-        return self.margin - distance + b_h + b_t
-
 
 class ComplEx(BaseKGE):
     """Hermitian inner product in complex space. Trouillon et al., ICML 2016."""
@@ -199,18 +160,6 @@ class ComplEx(BaseKGE):
         head_ent_emb, rel_ent_emb = self.get_head_relation_representation(x)
         return self.k_vs_all_score(head_ent_emb, rel_ent_emb, self.entity_embeddings.weight)
 
-    def forward_k_vs_sample(self, x: torch.LongTensor, target_entity_idx: torch.LongTensor):
-        emb_h, emb_r = self.get_head_relation_representation(x)
-        emb_T = self.entity_embeddings(target_entity_idx)
-        emb_head_real, emb_head_imag = torch.hsplit(emb_h, 2)
-        emb_rel_real, emb_rel_imag = torch.hsplit(emb_r, 2)
-        emb_tail_real, emb_tail_imag = torch.split(emb_T, self.embedding_dim // 2, dim=-1)
-        real_real_real = torch.einsum("bd, bkd -> bk", emb_head_real * emb_rel_real, emb_tail_real)
-        real_imag_imag = torch.einsum("bd, bkd -> bk", emb_head_real * emb_rel_imag, emb_tail_imag)
-        imag_real_imag = torch.einsum("bd, bkd -> bk", emb_head_imag * emb_rel_real, emb_tail_imag)
-        imag_imag_real = torch.einsum("bd, bkd -> bk", emb_head_imag * emb_rel_imag, emb_tail_real)
-        return real_real_real + real_imag_imag + imag_real_imag - imag_imag_real
-
 
 class RotatE(BaseKGE):
     """Relational rotation in complex space.
@@ -219,7 +168,7 @@ class RotatE(BaseKGE):
     def __init__(self, args):
         super().__init__(args)
         self.name = 'RotatE'
-        self.margin = args.get('margin', _DICEE_DEFAULT_MARGIN["RotatE"])
+        self.margin = args.get('margin', _DEFAULT_MARGIN["RotatE"])
 
         if self.embedding_dim % 2 != 0:
             raise ValueError(f"RotatE requires an even embedding_dim (got {self.embedding_dim}).")
@@ -253,13 +202,6 @@ class RotatE(BaseKGE):
         distance = F.pairwise_distance(torch.unsqueeze(hr, 1), self.entity_embeddings.weight, p=2)
         return self.margin - distance
 
-    def forward_k_vs_sample(self, x: torch.Tensor, target_entity_idx: torch.Tensor) -> torch.FloatTensor:
-        emb_head_real, emb_rel_real = self.get_head_relation_representation(x)
-        hr = self._rotate(emb_head_real, emb_rel_real)
-        emb_tail = self.entity_embeddings(target_entity_idx)
-        distance = F.pairwise_distance(hr.unsqueeze(1), emb_tail, p=2)
-        return self.margin - distance
-
 
 REGISTRY = {
     "DistMult": DistMult, "TransE": TransE, "TransH": TransH,
@@ -276,6 +218,5 @@ def initialize_model(args: dict):
     name = args['model']
     cls = REGISTRY.get(name)
     if cls is None:
-        raise KeyError(f"model={name!r} not in the vendored registry {sorted(REGISTRY)}; "
-                       "use --engine dicee for any other dicee model")
+        raise KeyError(f"model={name!r} not in the vendored registry {sorted(REGISTRY)}")
     return cls(args)

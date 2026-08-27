@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# sec:res-dial, Table tab:dial -- distinct relations per cycle, q(C). Two
-# subdivision dials that both lengthen every cycle by (k+1)=4 (k=3, the
-# only k the paper reports -- "we do not read the trend across k") but
-# differ in labeling: "diverse" (fresh labels on new edges, q(C) rises)
-# against "reuse" (new edges inherit the source edge's label, q(C) flat).
-# Apollonian and Outerplanar only.
+# Table 6 (Distinct relations per cycle) -- distinct relations per cycle,
+# q(C). Two subdivision dials that both lengthen every cycle by (k+1)=4
+# (k=3, the only k the main text reports) but differ in labeling: "diverse"
+# (fresh labels on new edges, q(C) rises) against "reuse" (new edges
+# inherit the source edge's label, q(C) flat). Apollonian and Outerplanar
+# only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
@@ -32,7 +32,5 @@ for base in apol outer; do
 done
 
 echo
-echo "Done. Compare Hits@1 between Experiments/subdivision_dial/diverse_* and"
-echo "reuse_* per (base, model). q(C)/norm/residual/P_self columns of tab:dial:"
-echo "  \$PY src/evaluation/qc_concentration.py"
-echo "  \$PY src/evaluation/subdiv_dial_compare.py"
+echo "Done. Table 6 (Hits@1, q(C), norm, residual, P_self, diverse vs reuse):"
+echo "  notebooks/analysis.ipynb, section 6.3 (distinct relations per cycle)"

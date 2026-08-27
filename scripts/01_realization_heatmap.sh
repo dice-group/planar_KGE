@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# sec:res-separation, Figure fig:heatmap (fig9_realization_heatmap_nr50_e300_h1.pdf)
-# -- realization Hits@1 for 6 models on the base cell of each of the 7
-# planar families, 5 seeds each: 7 x 6 x 5 = 210 runs at the base config
-# (d=32, e=300, nr=50, NegSample). No hubstar/apol_hard -- new_v2.tex's
-# Table 1 (tab:families) lists exactly these 7 families.
+# Figure 1 (Realization across the planar families) -- realization Hits@1
+# for 6 models on the base cell of each of the 7 planar families, 5 seeds
+# each: 7 x 6 x 5 = 210 runs at the base config (d=32, e=300, nr=50,
+# NegSample). Table 2 lists exactly these 7 families.
 #
 # Sequential: one (cell, model, seed) at a time via main.py train. This is
 # reproducibility infrastructure, not a throughput-optimized runner -- if
@@ -11,10 +10,10 @@
 # scheduling; nothing here assumes it.
 #
 # margin=4 forced on every distance-based model (TransE/TransH/RotatE/MuRE)
-# via --dicee_args, overriding dicee's own per-model defaults (TransE=4
-# already, TransH=0, RotatE=6, MuRE=0) -- see kge_models/models.py's
-# _DICEE_DEFAULT_MARGIN. Silently ignored by DistMult/ComplEx (no margin
-# concept). Matched-margin arm, not the paper's own per-model-default arm.
+# via --dicee_args, overriding each model's own default (see
+# kge_models/models.py's _DEFAULT_MARGIN). Silently ignored by
+# DistMult/ComplEx (no margin concept). Matched-margin arm, not the
+# paper's own per-model-default arm.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
@@ -44,4 +43,4 @@ done
 
 echo
 echo "Done. Each run's eval_report.json is under Experiments/heatmap/<cell>_s<seed>_<model>/."
-echo "Aggregate to the mean-over-5-seeds table with: src/evaluation/figures.py fig9-realization-heatmap (or read eval_report.json directly)."
+echo "Aggregate to the mean-over-5-seeds heatmap: notebooks/analysis.ipynb, section 5.1 (or read eval_report.json directly)."

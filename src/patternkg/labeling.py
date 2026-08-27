@@ -8,9 +8,8 @@ Passes over disjoint, shrinking edge pools (no edge receives two roles):
                                      delta-safe, surjective dealing
 
 Every emitted triple carries a role tag: base | implied | hub_edge |
-background. Composition/transitive injection (Theorem 1 doesn't need them —
-they demonstrate the orthogonal T2/T5 mechanisms) has been dropped from this
-minimal build; see the full patternkg/labeling.py for that machinery.
+background. Composition/transitive injection is not implemented here --
+the closure identity doesn't need them, and the paper doesn't use them.
 """
 
 import math
@@ -22,10 +21,8 @@ from . import naming
 
 def _edge_cycle_participation(pool):
     """Fundamental-cycle-basis participation per edge, on the graph induced
-    by `pool` (a set of frozenset({u, v}) edges) -- same methodology as
-    evaluation/evaluator.py's closure_diagnostics, but keyed by edge instead
-    of aggregated by relation, so individual candidate edges can be ranked
-    against each other for placement (item B)."""
+    by `pool` (a set of frozenset({u, v}) edges), so individual candidate
+    edges can be ranked against each other for placement."""
     import networkx as nx
     G = nx.Graph()
     for e in pool:
@@ -120,23 +117,22 @@ class Knobs:
     delta_safe: bool = True   # background relations never repeat at a vertex
     surjective: bool = True   # deal background relations evenly
     inv_placement: str = "random"   # "random" (default, matches every
-                              # existing cell byte-for-byte) or "stratified"
-                              # (item B of the mediation-chain plan): half
-                              # the inverse instances placed on the highest
+                              # existing cell byte-for-byte) or "stratified":
+                              # half the inverse instances placed on the highest
                               # fundamental-cycle-participation edges of the
                               # remaining pool, half on the lowest, instead
                               # of a uniform shuffle -- turns "where does
                               # this instance land" from an accident of the
                               # RNG into a controlled factor, read back per
                               # instance via the registry's "placement" tag.
-    mono_cycle_frac: float = 0.0    # T1b dial: fraction of the background
+    mono_cycle_frac: float = 0.0    # fraction of the background
                               # pool's fundamental cycle basis relabeled
                               # monochromatically (every edge of a selected
                               # cycle gets the SAME background relation,
                               # oriented consistently around the cycle -- the
-                              # tight case of T1: k*rho ~ 0 forces
-                              # ||rho|| <= eps regardless of d or k). Cycles
-                              # are drawn from a shuffled basis and only
+                              # tight case of the closure identity: k*rho ~ 0
+                              # forces ||rho|| <= eps regardless of d or k).
+                              # Cycles are drawn from a shuffled basis and only
                               # taken whole (skipped if any edge was already
                               # consumed), so the realized fraction can
                               # undershoot on bases with heavy edge sharing
@@ -146,12 +142,12 @@ class Knobs:
                               # vocabulary and their usage counts carry into
                               # the surjective background fill, so relation
                               # FREQUENCIES stay roughly even while cyclic
-                              # load concentrates -- the same
-                              # frequency-fixed causal design as the parent
-                              # repo's ConcentrateLoad. 0.0 (default) is
+                              # load concentrates -- a frequency-fixed causal
+                              # design, isolating load from frequency as a
+                              # confound. 0.0 (default) is
                               # byte-identical to before: the pass consumes
                               # no RNG when off.
-    bg_zipf_alpha: float = 0.0      # R6 dial: background relation-frequency
+    bg_zipf_alpha: float = 0.0      # dial: background relation-frequency
                               # skew, independent of load. Background
                               # relations are ranked by declaration order
                               # (rB000, rB001, ...) and given a fixed weight
@@ -285,8 +281,9 @@ class Labeler:
             pid += 1
         avail = remaining[cursor:]
         if self.knobs.inv_placement == "stratified" and n_inv_e > 0 and avail:
-            # item B: half the instances on the highest-cycle-participation
-            # edges of the remaining pool, half on the lowest, instead of a
+            # Stratified placement: half the instances on the highest-
+            # cycle-participation edges of the remaining pool, half on the
+            # lowest, instead of a
             # uniform shuffle. Scored on the pool as it stands now (post
             # cardinality/symmetric consumption), since that's the graph
             # inverse instances actually compete over.
@@ -315,7 +312,7 @@ class Labeler:
             pool.discard(e)
             pid += 1
 
-        # ---- pass 2b: monochromatic cycle relabeling (T1b dial)
+        # ---- pass 2b: monochromatic cycle relabeling
         # bg bookkeeping is created here (consuming no RNG) so mono usage
         # counts carry into pass 3's surjective dealing.
         bg = self.sig.background()

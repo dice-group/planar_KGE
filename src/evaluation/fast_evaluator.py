@@ -5,34 +5,10 @@ evaluation.evaluator.Evaluator's filtered link-prediction scoring.
 `evaluator.py` is NOT modified and dicee is NOT patched: every published
 number stays reproducible from the original path, and `FastEvaluator` is
 verified against it rather than trusted (see `verify_against_reference`).
-
-WHY THE ORIGINAL IS SLOW -- three separate causes, measured on WN18RR
-(40,943 entities, 3,134 test triples, TransH/NegSample checkpoint):
-
-  1. THE MODEL NEVER LEAVES THE CPU.  `exp_runner.trainer` calls
-     `model.to("cpu")` before `store(...)`, and `Evaluator._setup` only
-     calls `.eval()`.  So every real-KG evaluation this project has run has
-     been on CPU.  Measured per 256-triple batch: tail 131 ms CPU vs 13 ms
-     CUDA, head 625 ms CPU vs 65 ms CUDA.  **This one factor is ~10x.**
-  2. THE HEAD DIRECTION MATERIALISES bsz x |E| EXPLICIT TRIPLES in chunks of
-     1000 and pushes them through the generic triple scorer -- 41 kernel
-     launches per batch on WN18RR, each on a 256,000-row tensor, to compute
-     what is a single matmul for every model here.  Head costs ~5x tail.
-  3. FILTERING IS A NESTED PYTHON LOOP over (batch x known-true candidates),
-     rebuilt per batch, plus `.tolist()` syncs that stall the GPU.
-
-WHAT THIS MODULE DOES DIFFERENTLY
-
-  * Puts the model on CUDA when available (the 10x).
-  * Scores the head direction with the same `forward_k_vs_all` the tail
-    direction already uses, by exploiting the fact that every scoring
-    function in this project is symmetric under an explicit head/tail
-    reparameterisation -- see `_head_scores`.  Falls back to the original
-    chunked path for any model without a registered fast path, so a new
-    model silently gets correct-but-slow behaviour rather than wrong-but-fast.
-  * Builds the filter index once for the whole eval set with numpy, not per
-    batch in Python.
-  * Keeps ranks on the GPU and syncs once at the end.
+Runs the model on CUDA when available, scores the head direction via the
+same `forward_k_vs_all` path the tail direction uses (see `_head_scores`),
+builds the filter index once with numpy instead of per-batch, and keeps
+ranks on the GPU until the final sync.
 
 RANKING CONVENTION is preserved exactly: `rank = 1 + #(candidates scoring
 STRICTLY greater than the target)`, with known-true non-target candidates set
@@ -43,10 +19,8 @@ EXACTNESS, measured not assumed.  On the same device this module is
 BIT-IDENTICAL to `evaluator.Evaluator` (verified: |delta| = 0.0e+00 on MRR,
 H@1, H@3, H@10 for ComplEx/WN18RR).  Moving to CUDA changes float32 reduction
 order in the model's own kernels, which flips near-ties: measured |delta| <=
-1.6e-04 on H@1, i.e. ONE ranking in 6,268.  That is ~50x below the seed
-standard deviations this project reports, so it is immaterial to any claim --
-but it is a real difference, so **use one device consistently within a
-comparison** and do not mix CPU and GPU numbers in the same table.
+1.6e-04 on H@1, i.e. ONE ranking in 6,268 -- immaterial to any claim, but
+**use one device consistently within a comparison**.
 
 MEMORY.  `forward_k_vs_all` materialises (batch, |E|, dim) for the distance
 models -- 5 GB at batch 1024 on WN18RR, which OOMs a 20 GB slice shared with

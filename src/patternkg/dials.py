@@ -44,9 +44,9 @@ _ACYC_B = tuple(sorted({max(2, round(r * 999 / _APOL_E)) for r in _APOL_R}))
 class VocabularySweepDial(Dial):
     """Sweeps the relation-vocabulary size on a fixed skeleton (Signature
     varies, topology/seed/edges fixed), reading Train Hits@1 against
-    beta/|R| (sec:res-dose). `method="acyclic"` is the beta=0 control on a
-    tree, matched to the Apollonian sweep's realized |R| grid
-    (sec:res-frequency): |E|/|R| moves the same way with beta pinned at 0,
+    beta/|R|. `method="acyclic"` is the beta=0 control on a
+    tree, matched to the Apollonian sweep's realized |R| grid:
+    |E|/|R| moves the same way with beta pinned at 0,
     isolating cyclic load from ordinary relation frequency."""
     name = "vocab_sweep"
 
@@ -145,7 +145,7 @@ class VocabularySweepDial(Dial):
 
 # --------------------------------------------------------------------- #
 class SubdivisionDial(Dial):
-    """Girth dial at fixed beta (sec:res-dial): every edge of a base
+    """Girth dial at fixed beta: every edge of a base
     skeleton is replaced by a path of sub_k+1 edges. `mode="diverse"`
     (default) freshly labels the new edges (a cycle's distinct-relation
     count q(C) grows with length); `mode="reuse"` instead post-processes an
@@ -300,7 +300,7 @@ class SubdivisionDial(Dial):
 
 # --------------------------------------------------------------------- #
 class RAxisDial(Dial):
-    """The (beta/R x R) cell grid (sec:res-holdout): does the absolute
+    """The (beta/R x R) cell grid: does the absolute
     relation count R modulate translational failure beyond beta/R? Each
     cell fixes |V| on a RingChords skeleton so realized beta = beta exactly
     at any R. `method="grid"` (default) is the realization-protocol grid;
@@ -441,9 +441,9 @@ class RAxisDial(Dial):
                   f"the per-relation floor)", flush=True)
 
             for name, parts in res["points"].items():
-                # flat, arm-qualified dirs: the dispatcher tags a job by the
-                # dataset path's basename, so "apol/r0012" and
-                # "ring_b0300/r0012" would collide into one job name.
+                # flat, arm-qualified dirs: anything that names a run by the
+                # dataset path's basename alone would collide "apol/r0012"
+                # and "ring_b0300/r0012" into the same name.
                 outdir = outbase / f"{arm}_{name}"
                 outdir.mkdir(parents=True, exist_ok=True)
                 if (outdir / "dose_manifest.json").exists() and not force:
@@ -496,7 +496,7 @@ class RAxisDial(Dial):
 
 # --------------------------------------------------------------------- #
 class SymmetricDial(Dial):
-    """The symmetric-relation degeneracy (sec:res-residual, T5):
+    """The symmetric-relation degeneracy:
     score(h,r,t)=score(t,r,h) can't be satisfied by one translational
     vector. `method="add"` (default) adds a symmetric role to ladder cells
     and shows it craters; `method="split"` post-processes those cells,

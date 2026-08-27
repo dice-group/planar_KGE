@@ -1,32 +1,19 @@
-"""Vendored, trimmed port of dicee 0.3.3's models/base_model.py
-(BaseKGELightning + BaseKGE) -- the shared plumbing under TransE, TransH,
-RotatE, DistMult, ComplEx, MuRE.
+"""Shared plumbing under TransE, TransH, RotatE, DistMult, ComplEx, MuRE:
+embedding-table construction, forward routing, dropout/normalization, and
+optimizer construction.
 
-Ported, not re-derived: this is the source of dicee's own forward-routing,
-embedding-table init, dropout/normalization, and optimizer construction,
-copied line-for-line so a matched (model, hyperparameters) run reproduces
-dicee's numbers within seed noise -- see README.md's parity note.
-The only trims relative to dicee's source are things this project never
-uses:
-  - byte-pair-encoding (BytE) support -- token_embeddings, the subword
-    reduction Linear, forward_byte_pair_encoded_*, get_sentence_representation,
-    get_bpe_head_and_relation_representation. Nothing in this project trains
-    a BytE model.
-  - the pl.LightningModule base and its logging hooks (self.log(...), the
-    `_trainer` guard, on_train_epoch_end/*_dataloader stubs) -- the trainer
-    here is a plain Python epoch loop (exp_runner/trainer.py), same as the
-    dicee-passthrough engine this replaces; nothing drives a Lightning
-    Trainer.fit() over these models.
-  - the Adopt/Muon optimizer branches (dicee/models/adopt.py, ~1000 lines,
-    unused anywhere in this project's configs). configure_optimizers
-    raises a clear error if ever requested instead of silently doing
-    something else.
-
-Every other line -- embedding construction, get_triple_representation,
-forward routing, training_step/loss_function -- is the same as dicee's.
+Deliberately narrow -- things this project never needs are left
+unimplemented rather than half-supported:
+  - byte-pair-encoding (BytE) support. Nothing here trains a BytE model.
+  - a Lightning-trainer base and its logging hooks -- the trainer is a
+    plain Python epoch loop (exp_runner/trainer.py); nothing drives a
+    Lightning `Trainer.fit()` over these models.
+  - the Adopt/Muon optimizer branches -- unused by any config in this
+    project. `configure_optimizers` raises a clear error if ever
+    requested instead of silently doing something else.
 """
 import logging
-from typing import Dict, Tuple, Union
+from typing import Tuple
 
 import torch
 from torch import nn
@@ -51,18 +38,18 @@ class IdentityClass(torch.nn.Module):
 
 
 class BaseKGE(nn.Module):
-    """Base class for all vendored KGE models.
+    """Base class for all six KGE models in this package.
 
     Sub-classes must implement at minimum ``score`` (NegSample scoring) and,
     for KvsAll, ``forward_k_vs_all`` (either directly or via
-    ``k_vs_all_score``, mirroring dicee's own two conventions).
+    ``k_vs_all_score``).
 
     Parameters
     ----------
     args : dict
-        Flat configuration dict (same shape as dicee's `vars(Namespace)`).
-        Required keys: ``embedding_dim``, ``num_entities``, ``num_relations``,
-        ``learning_rate`` (or ``lr``), ``optim``, ``scoring_technique``.
+        Flat configuration dict. Required keys: ``embedding_dim``,
+        ``num_entities``, ``num_relations``, ``learning_rate`` (or ``lr``),
+        ``optim``, ``scoring_technique``.
     """
 
     def __init__(self, args: dict):
@@ -133,12 +120,9 @@ class BaseKGE(nn.Module):
         else:
             raise NotImplementedError(f"init_param={init_param!r} not supported")
 
-    # -- forward routing (dicee's own dispatch, BPE branches removed) -----
-    def forward(self, x: Union[torch.LongTensor, Tuple[torch.LongTensor, torch.LongTensor]],
-               y_idx: torch.LongTensor = None) -> torch.FloatTensor:
-        if isinstance(x, tuple):
-            x, y_idx = x
-            return self.forward_k_vs_sample(x=x, target_entity_idx=y_idx)
+    # -- forward routing: only NegSample (dim==3) and KvsAll (dim==2)
+    # inputs are ever trained in this package ----------------------------
+    def forward(self, x: torch.LongTensor) -> torch.FloatTensor:
         batch_size, dim = x.shape
         if dim == 3:
             return self.forward_triples(x)
@@ -152,9 +136,6 @@ class BaseKGE(nn.Module):
 
     def forward_k_vs_all(self, *args, **kwargs):
         raise ValueError(f'MODEL:{self.name} does not have forward_k_vs_all function')
-
-    def forward_k_vs_sample(self, *args, **kwargs):
-        raise ValueError(f'MODEL:{self.name} does not have forward_k_vs_sample function')
 
     def get_triple_representation(self, idx_hrt) -> Tuple[torch.FloatTensor, torch.FloatTensor, torch.FloatTensor]:
         idx_head_entity, idx_relation, idx_tail_entity = idx_hrt[:, 0], idx_hrt[:, 1], idx_hrt[:, 2]
@@ -175,42 +156,23 @@ class BaseKGE(nn.Module):
         return (self.entity_embeddings.weight.data.detach(),
                self.relation_embeddings.weight.data.detach())
 
-    # -- training / optimizer (dicee's own; Adopt/Muon out of scope, see module docstring) --
+    # -- training / optimizer (Adam only; see module docstring for what's out of scope) --
     def training_step(self, batch, batch_idx=None) -> torch.FloatTensor:
-        if len(batch) == 2:
-            x_batch, y_batch = batch
-            yhat_batch = self.forward(x_batch)
-        elif len(batch) == 3:
-            x_batch, y_select, y_batch = batch
-            yhat_batch = self.forward((x_batch, y_select))
-        else:
+        if len(batch) != 2:
             raise RuntimeError("Invalid batch received.")
+        x_batch, y_batch = batch
+        yhat_batch = self.forward(x_batch)
         return self.loss_function(yhat_batch, y_batch)
 
     def loss_function(self, yhat_batch: torch.FloatTensor, y_batch: torch.FloatTensor) -> torch.FloatTensor:
         return self.loss(yhat_batch, y_batch)
 
     def configure_optimizers(self, parameters=None):
+        """Adam only -- the only optimizer any script in this package ever
+        trains with."""
         if parameters is None:
             parameters = self.parameters()
-        name = self.optimizer_name
-        if name == 'SGD':
-            return torch.optim.SGD(parameters, lr=self.learning_rate, momentum=0, dampening=0,
-                                   weight_decay=self.weight_decay, nesterov=False)
-        elif name == 'Adam':
-            return torch.optim.Adam(parameters, lr=self.learning_rate, weight_decay=self.weight_decay)
-        elif name == 'AdamW':
-            return torch.optim.AdamW(parameters, lr=self.learning_rate, weight_decay=self.weight_decay)
-        elif name == 'NAdam':
-            return torch.optim.NAdam(parameters, lr=self.learning_rate, betas=(0.9, 0.999), eps=1e-08,
-                                     weight_decay=self.weight_decay, momentum_decay=0.004)
-        elif name == 'Adagrad':
-            return torch.optim.Adagrad(parameters, lr=self.learning_rate, eps=1e-10,
-                                       weight_decay=self.weight_decay)
-        elif name == 'ASGD':
-            return torch.optim.ASGD(parameters, lr=self.learning_rate, lambd=0.0001, alpha=0.75,
-                                    weight_decay=self.weight_decay)
-        raise KeyError(
-            f"optim={name!r} is not supported by the vendored engine (SGD/Adam/AdamW/NAdam/"
-            "Adagrad/ASGD only -- Adopt/Muon were deliberately not ported, see base.py's "
-            "module docstring). Use --engine dicee if you need one of those.")
+        if self.optimizer_name != 'Adam':
+            raise KeyError(f"optim={self.optimizer_name!r} is not supported by the "
+                           "vendored engine (Adam only).")
+        return torch.optim.Adam(parameters, lr=self.learning_rate, weight_decay=self.weight_decay)

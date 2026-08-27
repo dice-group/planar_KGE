@@ -1,7 +1,7 @@
 """Local store/load_model pair for the vendored engine -- mirrors dicee's
-static_funcs.store/load_model contract exactly (same model.pt/configuration.json/
-report.json/entity_to_idx.csv/relation_to_idx.csv shape) so evaluation/evaluator.py
-needs only a one-branch change to load either engine's runs. See
+static_funcs.store/load_model contract shape (model.pt/configuration.json/
+report.json/entity_to_idx.csv/relation_to_idx.csv) so evaluation/evaluator.py
+can load a run back the same way regardless of scoring technique. See
 kge_models/base.py's module docstring for what's and isn't ported.
 """
 import json

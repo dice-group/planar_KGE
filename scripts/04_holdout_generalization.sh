@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# sec:res-holdout, Table tab:betamatched -- three beta-matched chorded rings
-# (RingChords, beta = 1995/900/300 at fixed |E|=2994, matched vocabulary)
-# isolate beta from density/degree/labeling on the HELD-OUT task (protocol
-# generalization). Also generates the beta=1995 cell the Discussion section
-# reuses under --protocol realization (11_nonplanar_discussion.sh).
+# Table 4 (Generalization to held-out triples) -- three beta-matched
+# chorded rings (RingChords, beta = 1995/900/300 at fixed |E|=2994, matched
+# vocabulary) isolate beta from density/degree/labeling on the HELD-OUT
+# task (protocol generalization). Also generates the beta=1995 cell the
+# Discussion section reuses under --protocol realization
+# (11_nonplanar_discussion.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
@@ -26,6 +27,5 @@ for split_dir in KGs/synthetic_planar/dose_splits/*/; do
 done
 
 echo
-echo "Done. Read the Test-split Hits@1 (protocol generalization) from each"
-echo "eval_report.json, grouped by ring (beta) and averaged over its ten"
-echo "background-vocabulary points and five seeds."
+echo "Done. Test-split Hits@1 grouped by ring (beta), averaged over its ten"
+echo "background-vocabulary points and five seeds: notebooks/analysis.ipynb, section 5.4"

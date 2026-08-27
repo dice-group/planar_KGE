@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# sec:res-capacity -- prose only, no table/figure in new_v2.tex; numbers are
-# read directly from eval_report.json. Two questions: does embedding
+# Capacity, coverage, and parameterization -- prose only in the main text,
+# numbers read directly from eval_report.json. Two questions: does embedding
 # dimension (d in {32,64,128,256,512}) or training budget (300 vs 600
 # epochs) let TransE/TransH recover on Apollonian, and does full KvsAll
 # coverage change the deficit's size on Apollonian/Grid/Flip-triangulation?
@@ -32,4 +32,4 @@ done
 
 echo
 echo "Done. Results land in Experiments/capacity/cap_<cell>_<model>_... and"
-echo "Experiments/mure_frozen_scaling/<cell>/."
+echo "Experiments/mure_frozen_scaling/<cell>/. Table: notebooks/analysis.ipynb, section 6.6"

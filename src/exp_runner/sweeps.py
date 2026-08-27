@@ -8,7 +8,6 @@ grid and the run-dir naming.
 """
 
 import json
-import os
 from pathlib import Path
 
 from evaluation import ExpDir
@@ -41,9 +40,9 @@ def _train_and_evaluate(graph_path: str, run_dir: Path, model: str,
 
 # --------------------------------------------------------------------- #
 class LoadSweepTrainer(Sweep):
-    """Fig 1's load-sweep suite at neg_ratio=50/epochs=300 (sec:res-dose),
-    thinned to `thin` dose points per family so the model x family grid
-    stays tractable. Run-dir suffix `_nr{neg_ratio:03d}_e{epochs}_real`."""
+    """Figure 2's load-sweep suite at neg_ratio=50/epochs=300, thinned to
+    `thin` dose points per family so the model x family grid stays
+    tractable. Run-dir suffix `_nr{neg_ratio:03d}_e{epochs}_real`."""
     name = "load_sweep"
 
     DEFAULT_MODELS = ("TransE", "TransH", "RotatE", "MuRE", "ComplEx")
@@ -94,9 +93,8 @@ class LoadSweepTrainer(Sweep):
 
 # --------------------------------------------------------------------- #
 class CapacitySweepTrainer(Sweep):
-    """The embedding-dimension x scoring x epoch sweep behind
-    sec:res-capacity: does added capacity or optimization budget relieve
-    the closure constraint? Run dirs: Experiments/capacity/
+    """The embedding-dimension x scoring x epoch sweep: does added capacity
+    or optimization budget relieve the closure constraint? Run dirs: Experiments/capacity/
     cap_<cell>_<model>_<scoring>_d<dim>_e<epochs>[_s<seed>]_real."""
     name = "capacity"
 
@@ -166,13 +164,13 @@ class CapacitySweepTrainer(Sweep):
 
 # --------------------------------------------------------------------- #
 class SelfslotRoadsTrainer(Sweep):
-    """The reserved-negative-slot intervention (sec:res-negsample) on Paris
+    """The reserved-negative-slot intervention on Paris
     and Rome: TransE/TransH (the self-candidate models) and ComplEx (the
     control) under `uniform` vs. `self_only` sampling, at Berlin's arm's
     base config. Sequential and in-process only -- these graphs are larger
-    than any cell the (absent, in this package) dispatcher has profiled,
-    and hand-launched parallelism previously OOM'd the shared GPU. Seed-
-    outer ordering so stopping early leaves a seed-matched pair per city."""
+    than any cell in the default suite, and training more than one at once
+    risks exhausting a shared GPU's memory. Seed-outer ordering so
+    stopping early leaves a seed-matched pair per city."""
     name = "selfslot_roads"
 
     CITIES = (("paris", "KGs/osm_cities/paris"), ("rome", "KGs/osm_cities/rome"))
@@ -217,43 +215,26 @@ class SelfslotRoadsTrainer(Sweep):
 
 # --------------------------------------------------------------------- #
 class RealKGCitiesTrainer(Sweep):
-    """Base-config re-run of the city drive networks (sec:res-rankone,
-    tab:cities): Berlin/Paris/Rome, realization protocol, MRR/Hits@k. Run
+    """Base-config re-run of the city drive networks (Table 8):
+    Berlin/Paris/Rome, realization protocol, MRR/Hits@k. Run
     dirs: Experiments/realkg_base/<city>_<model>_nr<nr>_e<epochs>_d<dim>_real
     -- road_symmetry_slice.py depends on this naming."""
     name = "realkg_cities"
 
     DEFAULT_MODELS = ("TransE", "TransH", "RotatE", "MuRE", "DistMult", "ComplEx")
-    # (city tag, source raw-triples file) -- used only if present; every
-    # city otherwise already ships pre-extracted at KGs/osm_cities/<tag>/.
-    CITY_SRC = {
-        "berlin": ROOT / "experiment_old/planar_kgs/Berlin_OSM/berlin_all_triples.txt",
-        "paris":  ROOT / "experiment_old/planar_kgs/Paris_OSM/paris_all_triples.txt",
-        "rome":   ROOT / "experiment_old/planar_kgs/Rome_OSM/rome_all_triples.txt",
-    }
 
     @staticmethod
     def _run_name(city, model, neg_ratio, epochs, dim):
         return f"{city}_{model}_nr{neg_ratio:03d}_e{epochs}_d{dim}_real"
 
     def _setup_city_cell(self, tag: str) -> Path | None:
-        """Return the city's full_graph.txt path, copying it in from
-        CITY_SRC first if it isn't already on disk and a source is."""
-        cell = KGS / "osm_cities" / tag
-        graph = cell / "full_graph.txt"
-        if graph.exists():
-            return graph
-        src = self.CITY_SRC.get(tag)
-        if not src or not src.exists():
-            print(f"  city {tag}: no full_graph.txt and no source at {src} -- skipping")
+        """Return the city's full_graph.txt path -- this package ships every
+        city pre-extracted at KGs/osm_cities/<tag>/ (raw OSM source is no
+        longer available upstream, see README.md)."""
+        graph = KGS / "osm_cities" / tag / "full_graph.txt"
+        if not graph.exists():
+            print(f"  city {tag}: no full_graph.txt at {graph} -- skipping")
             return None
-        import shutil
-        import tempfile
-        cell.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=str(cell), suffix=".tmp")
-        os.close(fd)
-        shutil.copyfile(src, tmp)
-        os.replace(tmp, graph)
         return graph
 
     def run(self, cities=("berlin", "paris", "rome"), models=None, dim: int = 32,
