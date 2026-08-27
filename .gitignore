@@ -38,6 +38,10 @@ INTERNAL_NOTES.md
 # package.
 docs/
 
+# Claude Code project instructions, not part of the shipped reproduction
+# package.
+CLAUDE.md
+
 # The paper and its supplement are large binaries with no diff value;
 # keep them on disk locally, not in git.
 Evaluation_of_KGE_algorithms_using_Planar_Graphs-1.pdf
