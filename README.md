@@ -1,8 +1,8 @@
 # Evaluation of KGE Algorithms Using Planar Graphs
 
-Reproduction package for "Knowledge Graph Embeddings Under Planar Structural
-Constraints: A Controlled Study" and its additional results, shipped as PDFs
-at the repo root.
+This is the reproduction package for "Knowledge Graph Embeddings Under Planar
+Structural Constraints: A Controlled Study" and its additional results. The
+paper and supplement PDFs aren't included in this repo.
 
 ## Installation and environment setup
 
@@ -11,9 +11,9 @@ bash scripts/00_setup_env.sh
 .venv/bin/python main.py list
 ```
 
-Creates a `.venv` (Python 3.11) and installs `requirements.txt`, including
-`dicee`, which training runs on. It is pinned to one exact `develop` commit
-(`66a7e61`) for its `--margin` flag; see `docs/EXPERIMENTS.md`.
+This sets up a `.venv` (Python 3.11) and installs everything in
+`requirements.txt`, including [dicee](https://github.com/dice-group/dice-embeddings),
+the library we train embeddings with.
 
 ## Synthetic graph generation
 
