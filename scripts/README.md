@@ -1,10 +1,28 @@
 # scripts/
 
 Each numbered script reproduces one part of the paper: it generates
-whatever cells/dials it needs, trains, and evaluates. Run them in numeric
-order the first time -- several reuse generated data or checkpoints from
-an earlier script (noted below). `run_all.sh` runs 01-11 in order.
-`PYTHON` overrides the interpreter (defaults to `.venv/bin/python`).
+whatever cells/dials it needs, trains, and evaluates into one
+`eval_report.json` per run directory. Run them in numeric order the first
+time -- several reuse generated data or checkpoints from an earlier script
+(noted below). `run_all.sh` runs 01-11 in order. Analysis and figures are
+`notebooks/analysis.ipynb`, one section per script; the scripts themselves
+only generate and train.
+
+Three environment variables:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `JOBS` | `1` | training runs held open at once. They share one GPU, so this trades memory headroom for wall time |
+| `NUM_CORE` | `2` | worker processes per run, and the cap on its compute threads. A small run left to grab every core spends most of its time synchronizing them: the base cell takes 116 s across 24 threads and 25 s across 2 |
+| `DEVICE` | `auto` | `auto` uses the GPU when one is visible, `cpu`/`gpu` force it. A base-cell run takes ~24 s either way, so on a busy or shared GPU `cpu` costs little |
+| `PYTHON` | `.venv/bin/python` | interpreter |
+
+Every script queues its runs and hands them to `main.py queue`, which keeps
+`JOBS` alive at a time, writes one log per run under `Experiments/logs/`,
+and reports which failed. Runs are individually resumable: a run whose
+`model.pt` exists is not retrained and one whose `eval_report.json` exists
+is not rescored, so re-running an interrupted script picks up where it
+stopped. Training uses the GPU when one is visible (`main.py --device`).
 
 | Script | Reproduces |
 |---|---|
@@ -13,9 +31,9 @@ an earlier script (noted below). `run_all.sh` runs 01-11 in order.
 | `02_dose_response.sh` | Figure 2 -- Hits@1 vs relation-reuse index β/\|R\| on 4 families |
 | `03_frequency_confound.sh` | Table 3 -- relation frequency as a confound (tree vs Apollonian) |
 | `04_holdout_generalization.sh` | Table 4 -- held-out Hits@1, β∈{1995,900,300} chorded rings |
-| `05_residuals_premise.sh` | Table 5 -- relation norms/residuals and the self-outranking premise (reuses 01's checkpoints) |
+| `05_residuals_premise.sh` | Table 5 -- the symmetric-pair sub-experiment; the norms/residuals half is computed from 01's checkpoints in the notebook |
 | `06_subdivision_dial.sh` | Table 6 -- distinct relations per cycle, diverse vs reuse labeling |
-| `07_selfcand_rate.sh` | Figure 4 -- self-candidate rate, base cells (reuses 01's checkpoints) + WN18RR |
+| `07_selfcand_rate.sh` | Figure 4 -- WN18RR training; the base-cell half is computed from 01's checkpoints in the notebook |
 | `08_negsample_intervention.sh` | Table 7 -- reserved-slot negative-sampling intervention (delta against 01's baseline) |
 | `09_capacity.sh` | Capacity/coverage/parameterization sweep (embedding dim, epochs, KvsAll, MuRE ablation) |
 | `10_realworld_roads.sh` | Table 8 -- Berlin/Paris/Rome road networks |

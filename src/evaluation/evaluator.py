@@ -12,8 +12,8 @@ exp_runner.trainer.RECIPROCAL_SCORING_TECHNIQUES -- not by inspecting
 relation_to_idx for "_inverse" names at eval time:
 
   _evaluate_reciprocal -- scoring techniques trained with reciprocal
-    triples (KvsAll: exp_runner.trainer.Trainer adds (t, r_inverse, h)
-    alongside every (h, r, t)). Both directions are
+    triples (KvsAll: (t, r_inverse, h) is added alongside every
+    (h, r, t)). Both directions are
     one-shot forward_k_vs_all: tail via (h, r), head via (t, r_inverse) --
     rank the true head among the "tails" of the reciprocal query. This is
     both faster and the standard evaluation for a reciprocally-trained
@@ -106,12 +106,12 @@ def _finalize(totals: dict) -> dict:
 
 class Evaluator:
     """Loads model.pt + entity/relation vocab from run_dir directly via
-    kge_models.io.load_model, and scores link prediction with our own
+    dicee.static_funcs.load_model, and scores link prediction with our own
     batched loop -- no dicee.KGE object, no er_vocab.p/re_vocab.p side
     files."""
 
     def __init__(self, run_dir: str):
-        from kge_models.io import load_model
+        from dicee.static_funcs import load_model
 
         self.run_dir = run_dir
         with open(os.path.join(run_dir, "configuration.json")) as f:
@@ -122,11 +122,10 @@ class Evaluator:
     @classmethod
     def from_model(cls, model, entity_to_idx: dict, relation_to_idx: dict,
                    scoring_technique: str) -> "Evaluator":
-        """In-memory construction, no run_dir/disk round-trip -- for scoring
-        a model that's still training (exp_runner.trainer.Trainer's periodic
-        --eval-every-n-epochs/--eval-at-epochs checkpoints). Only .score()
-        is meaningful on an instance built this way; .evaluate() writes to
-        self.run_dir, which this path leaves None."""
+        """In-memory construction, no run_dir/disk round-trip -- for
+        scoring a model that is already in memory rather than on disk. Only
+        .score() is meaningful on an instance built this way; .evaluate()
+        writes to self.run_dir, which this path leaves None."""
         self = cls.__new__(cls)
         self.run_dir = None
         self._setup(model, entity_to_idx, relation_to_idx, scoring_technique)

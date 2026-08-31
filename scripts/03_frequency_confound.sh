@@ -4,21 +4,33 @@
 # Apollonian uses, to separate label sparsity from cyclic load. Three arms
 # (dials.VocabularySweepDial's own docstring): A = |E|-matched, B =
 # |V|-matched, C = B + inverse/cardinality restored.
+#
+# JOBS sets how many runs train at once (default 1); NUM_CORE the
+# dataloader workers each run gets.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
+JOBS="${JOBS:-1}"
+NUM_CORE="${NUM_CORE:-2}"
+DEVICE="${DEVICE:-auto}"
 
 echo "== generating all three acyclic-sweep arms (A/B/C) =="
 "$PY" main.py dial vocab_sweep --params '{"method":"acyclic"}'
+
+QUEUE=$(mktemp)
+trap 'rm -f "$QUEUE"' EXIT
 
 for arm_dir in KGs/synthetic_planar/load_sweep_acyc_*/*/; do
   name=$(basename "$arm_dir")
   parent=$(basename "$(dirname "$arm_dir")")
   out="Experiments/frequency_confound/${parent}_${name}"
-  "$PY" main.py train --dataset_dir "$arm_dir" \
-      --models TransE,TransH,RotatE,MuRE,DistMult,ComplEx --protocol realization \
-      --experiment_dir "$out" --eval_model None
+  printf '%s\t%s\n' "${parent}_${name}" \
+    "$PY main.py run --dataset_dir '$arm_dir' \
+--models TransE,TransH,RotatE,MuRE,DistMult,ComplEx --protocol realization \
+--experiment_dir '$out' --eval_model None --num_core $NUM_CORE --device $DEVICE" >> "$QUEUE"
 done
+
+"$PY" main.py queue --file "$QUEUE" --jobs "$JOBS" --log_dir Experiments/logs/frequency_confound
 
 echo
 echo "Done. TransE should hold near 1.000 across the whole tree sweep, unlike"

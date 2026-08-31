@@ -14,9 +14,11 @@ Usage:
                                               [--models TransE,DistMult,RotatE]
                                               [--protocol realization|generalization|both]
                                               [--embedding_dim 32] [--num_epochs 300]
-                                              [--sampling uniform|self_only]
+                                              [--margin 4] [--sampling uniform|self_only]
+                                              [--device auto|cpu|gpu] [--num_core 2]
   .venv/bin/python main.py evaluate    [same selectors as train, minus --eval_model]
   .venv/bin/python main.py run         [same selectors as train]   # train+evaluate
+  .venv/bin/python main.py queue    --file JOBS --jobs N [--log_dir DIR]
 
 `generate` is the only subcommand tied to the synthetic cell families
 (--cells/--n_nodes/--gen_seed). Every other subcommand (train/evaluate/run)
@@ -32,9 +34,10 @@ Each trained (protocol, model) combo is written to its own directory
 (resolve_run_dirs): --experiment_dir DIR given -> that literal path;
 omitted -> a fresh Experiments/<timestamp> directory per combo.
 
-Training uses the vendored KGE models (src/kge_models/), a line-for-line
-port of dicee 0.3.3's model/loss code -- see kge_models/base.py's module
-docstring for exactly what was ported.
+Training runs through dicee: a standard run is handed to dicee's own
+Execute pipeline, so models, loss and checkpoint format are dicee's. The
+two interventions below have no dicee equivalent and use a local epoch
+loop over dicee's model classes instead.
 --sampling uniform (default) is the baseline negative sampler;
 --sampling self_only is the one intervention on it: one of the negative
 slots is reserved for the query's own opposite entity.
@@ -58,7 +61,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from patternkg import suite                        # noqa: E402
 from patternkg.pipeline import generate_dataset    # noqa: E402
 from patternkg.dials import DIALS                  # noqa: E402
-from exp_runner.trainer import ModelRoster, Trainer  # noqa: E402
+from exp_runner.dispatch import read_jobs, run_jobs  # noqa: E402
+from exp_runner.trainer import DEFAULT_MARGINS, ModelRoster, Trainer  # noqa: E402
 from exp_runner.sweeps import SWEEPS                # noqa: E402
 from evaluation.evaluator import Evaluator         # noqa: E402
 
@@ -113,8 +117,9 @@ def resolve_roster(args) -> ModelRoster:
     eval_at_epochs = tuple(int(e) for e in args.eval_at_epochs.split(",") if e.strip())
     return ModelRoster(models=tuple(models), dim=args.embedding_dim, epochs=args.num_epochs,
                        neg_ratio=args.neg_ratio, batch_size=args.batch_size,
-                       lr=args.lr, seed=args.seed,
+                       lr=args.lr, seed=args.seed, margin=args.margin,
                        scoring_technique=args.scoring_technique, num_core=args.num_core,
+                       device=args.device,
                        eval_every_n_epochs=args.eval_every_n_epochs, eval_at_epochs=eval_at_epochs,
                        extra=args.dicee_args, sampling=args.sampling,
                        freeze_relation_scaling=args.freeze_relation_scaling)
@@ -125,7 +130,9 @@ def print_roster(roster: ModelRoster) -> None:
          f"scoring_technique={roster.scoring_technique} "
          f"embedding_dim={roster.dim} num_epochs={roster.epochs} lr={roster.lr} "
          f"batch_size={roster.batch_size} neg_ratio={roster.neg_ratio} "
-         f"seed={roster.seed} num_core={roster.num_core}"
+         + (f"margin={roster.margin} " if roster.margin is not None
+            else "margin=per-model ")
+         + f"seed={roster.seed} num_core={roster.num_core} device={roster.device}"
          + (" freeze_relation_scaling" if roster.freeze_relation_scaling else "")
          + (f" eval_every_n_epochs={roster.eval_every_n_epochs}" if roster.eval_every_n_epochs else "")
          + (f" eval_at_epochs={list(roster.eval_at_epochs)}" if roster.eval_at_epochs else "")
@@ -273,25 +280,53 @@ def _evaluate_one(dataset_dir: str, model: str, protocol: str, out: Path, force:
     return report
 
 
+def merge_report(name: str, results: dict[tuple[str, str], dict]) -> Path:
+    """Merge this invocation's metrics into the shared Experiments/report.json.
+
+    Every run also writes its own eval_report.json; this file is the rolling
+    index across runs. Queued runs write it concurrently, so the whole
+    read-modify-write is held under an exclusive lock on the file itself.
+    """
+    import fcntl
+
+    os.makedirs(EXPERIMENTS_ROOT, exist_ok=True)
+    out = EXPERIMENTS_ROOT / "report.json"
+    with open(out, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            f.seek(0)
+            text = f.read()
+            report = json.loads(text) if text.strip() else {}
+            for (protocol, model), r in results.items():
+                report.setdefault(protocol, {}).setdefault(name, {})[model] = r
+            f.seek(0)
+            f.truncate()
+            json.dump(report, f, indent=2)
+            # flush inside the lock: Python buffers the write, and a close
+            # that happens after the unlock lets a concurrent reader see a
+            # half-written file.
+            f.flush()
+            os.fsync(f.fileno())
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+    return out
+
+
 def cmd_evaluate(args, run_dirs: dict[tuple[str, str], Path] | None = None):
     models = args.models.split(",")
     protocols = resolve_protocols(args.protocol)
     if run_dirs is None:
         run_dirs = resolve_run_dirs(protocols, models, args.experiment_dir)
     name = os.path.basename(os.path.normpath(args.dataset_dir))
-    out = EXPERIMENTS_ROOT / "report.json"
-    report = json.load(open(out)) if out.exists() else {}
+    results = {}
     for protocol in protocols:
         for model in models:
             r = _evaluate_one(args.dataset_dir, model, protocol, run_dirs[(protocol, model)],
                              args.force, bool(args.experiment_dir))
             if r is not None:
-                report.setdefault(protocol, {}).setdefault(name, {})[model] = r
-    if report:
-        os.makedirs(EXPERIMENTS_ROOT, exist_ok=True)
-        with open(out, "w") as f:
-            json.dump(report, f, indent=2)
-        print(f"report -> {out}")
+                results[(protocol, model)] = r
+    if results:
+        print(f"report -> {merge_report(name, results)}")
 
 
 def cmd_run(args):
@@ -305,6 +340,13 @@ def cmd_run(args):
             _train_one(args.dataset_dir, model, roster, protocol, run_dirs[(protocol, model)],
                       args.force, args.eval_model)
     cmd_evaluate(args, run_dirs)
+
+
+def cmd_queue(args):
+    n_failed = run_jobs(read_jobs(args.file), concurrency=args.jobs,
+                        log_dir=args.log_dir, keep_going=not args.stop_on_error)
+    if n_failed:
+        sys.exit(1)
 
 
 def main():
@@ -336,12 +378,23 @@ def main():
         p.add_argument("--batch_size", type=int, default=ROSTER_DEFAULTS["batch_size"],
                        help=f"default: {ROSTER_DEFAULTS['batch_size']}")
         p.add_argument("--num_core", type=int, default=ROSTER_DEFAULTS["num_core"],
-                       help=f"default: {ROSTER_DEFAULTS['num_core']}")
+                       help=f"dataloader worker processes per run (default: "
+                       f"{ROSTER_DEFAULTS['num_core']})")
+        p.add_argument("--device", default=ROSTER_DEFAULTS["device"],
+                       choices=["auto", "cpu", "gpu"],
+                       help=f"train on the GPU when one is visible ('auto', "
+                       f"the default), or force either way. GPU is ~5x faster "
+                       f"per run here and gives the same Hits@1/MRR")
         p.add_argument("--neg_ratio", type=int, default=ROSTER_DEFAULTS["neg_ratio"],
                        help=f"negative samples per positive, NegSample only "
                        f"(default: {ROSTER_DEFAULTS['neg_ratio']})")
         p.add_argument("--seed", type=int, default=ROSTER_DEFAULTS["seed"],
                        help=f"default: {ROSTER_DEFAULTS['seed']}")
+        p.add_argument("--margin", type=float, default=None,
+                       help="override the margin for every model trained in "
+                       "this run. Left out, each model uses its own default "
+                       f"({DEFAULT_MARGINS}); inert for MuRE, DistMult and "
+                       "ComplEx, whose scores carry no margin term")
         p.add_argument("--sampling", default=ROSTER_DEFAULTS["sampling"],
                        choices=sorted(["uniform", "self_only"]),
                        help=f"NegSample negative-sampling mode (default: "
@@ -415,6 +468,21 @@ def main():
     p_eval = sub.add_parser("evaluate", help="load trained models, compute MRR")
     add_training_args(p_eval)
     p_eval.set_defaults(func=cmd_evaluate)
+
+    p_queue = sub.add_parser(
+        "queue", help="run a file of training commands, at most --jobs at once")
+    p_queue.add_argument("--file", default="-",
+                         help="job file ('label<TAB>command' per line), "
+                         "or '-' for stdin (default)")
+    p_queue.add_argument("--jobs", type=int, default=1,
+                         help="how many to run concurrently (default: 1)")
+    p_queue.add_argument("--log_dir", default=None,
+                         help="directory for one log file per job; without it "
+                         "parallel jobs interleave on the terminal")
+    p_queue.add_argument("--stop_on_error", action="store_true",
+                         help="abandon the queue on the first failure "
+                         "(default: run every job, report failures at the end)")
+    p_queue.set_defaults(func=cmd_queue)
 
     p_run = sub.add_parser("run", help="train + evaluate (does not generate)")
     add_training_args(p_run)

@@ -12,7 +12,8 @@ bash scripts/00_setup_env.sh
 ```
 
 Creates a `.venv` (Python 3.11) and installs `requirements.txt`, including
-the vendored `dicee` dependency training runs on.
+`dicee`, which training runs on. It is pinned to one exact `develop` commit
+(`66a7e61`) for its `--margin` flag; see `docs/EXPERIMENTS.md`.
 
 ## Synthetic graph generation
 

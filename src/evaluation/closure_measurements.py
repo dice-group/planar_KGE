@@ -69,7 +69,7 @@ def transport_residuals(model, state, triples, self_candidate=False):
             + state["relation_translations.weight"][r]
     elif model == "RotatE":
         # RotatE stores an entity as [real (d/2) | imag (d/2)] and rotates
-        # with ent_emb[:, :half] / ent_emb[:, half:] (kge_models/models.py,
+        # with ent_emb[:, :half] / ent_emb[:, half:] (dicee's
         # RotatE._rotate). An interleaved 0::2/1::2 split has the same shape
         # and raises nothing, but pairs the wrong components and puts the
         # residual at the entity scale for a model that fits the graph --

@@ -4,19 +4,19 @@
 # each: 7 x 6 x 5 = 210 runs at the base config (d=32, e=300, nr=50,
 # NegSample). Table 2 lists exactly these 7 families.
 #
-# Sequential: one (cell, model, seed) at a time via main.py train. This is
-# reproducibility infrastructure, not a throughput-optimized runner -- if
-# you want parallelism, drive main.py train yourself with your own
-# scheduling; nothing here assumes it.
+# Margins come from each model's own default (TransE 4, TransH 4,
+# RotatE 6) rather than one value shared across the roster; MuRE,
+# DistMult and ComplEx carry no margin term in their score at all.
 #
-# margin=4 forced on every distance-based model (TransE/TransH/RotatE/MuRE)
-# via --dicee_args, overriding each model's own default (see
-# kge_models/models.py's _DEFAULT_MARGIN). Silently ignored by
-# DistMult/ComplEx (no margin concept). Matched-margin arm, not the
-# paper's own per-model-default arm.
+# JOBS sets how many runs train at once (default 1). They share one GPU,
+# so raising it trades memory headroom for wall time. NUM_CORE is the
+# dataloader workers each run gets.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
+JOBS="${JOBS:-1}"
+NUM_CORE="${NUM_CORE:-2}"
+DEVICE="${DEVICE:-auto}"
 
 CELLS="tree outer serpar grid triflip apol bipart"
 MODELS="TransE,TransH,RotatE,MuRE,DistMult,ComplEx"
@@ -30,16 +30,21 @@ dataset_dir() {  # resolve a cell name to its generated KGs/ path (dir_name
 print('KGs/synthetic_planar/' + suite.cell('$1').dir_name)"
 }
 
+QUEUE=$(mktemp)
+trap 'rm -f "$QUEUE"' EXIT
+
 for cell in $CELLS; do
   dir=$(dataset_dir "$cell")
   for seed in 0 1 2 3 4; do
     out="Experiments/heatmap/${cell}_s${seed}"
-    "$PY" main.py train --dataset_dir "$dir" \
-        --models "$MODELS" --protocol realization \
-        --seed "$seed" --experiment_dir "$out" --eval_model None \
-        --dicee_args '{"margin": 4}'
+    printf '%s\t%s\n' "${cell}_s${seed}" \
+      "$PY main.py run --dataset_dir '$dir' --models '$MODELS' --protocol realization \
+--seed $seed --experiment_dir '$out' --eval_model None --num_core $NUM_CORE --device $DEVICE" \
+      >> "$QUEUE"
   done
 done
+
+"$PY" main.py queue --file "$QUEUE" --jobs "$JOBS" --log_dir Experiments/logs/heatmap
 
 echo
 echo "Done. Each run's eval_report.json is under Experiments/heatmap/<cell>_s<seed>_<model>/."

@@ -2,9 +2,10 @@
 # Runs every scripts/01..11_*.sh reproduction-checklist experiment's
 # generation + training step in order, mirroring the paper's own section
 # order (Experimental Observations, then Mechanism and Interventions, then
-# Discussion). Sequential throughout, single process -- this package makes
-# no attempt at scheduling/parallelism; drive main.py yourself with your
-# own scheduling if you want that.
+# Discussion). The scripts run one after another; within each, JOBS (an
+# environment variable, default 1) sets how many training runs go at once
+# and NUM_CORE how many dataloader workers each gets. Both are inherited
+# from here, so `JOBS=6 bash run_all.sh` applies throughout.
 set -euo pipefail
 cd "$(dirname "$0")"
 
