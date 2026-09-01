@@ -61,7 +61,7 @@ def read_triples(graph_path: Path, ent: dict, rel: dict) -> torch.Tensor:
 def measure(run: Path, graph_path: Path, model: str) -> dict | None:
     """Per-checkpoint medians of ||r|| and ||eps||, both over the entity scale,
     plus the premise rate that pairs them."""
-    if not (run / "model.pt").exists():
+    if not (run / "model.pt").exists() or not graph_path.exists():
         return None
     state = load_state(run)
     ent = idx_map(run / "entity_to_idx.csv")
