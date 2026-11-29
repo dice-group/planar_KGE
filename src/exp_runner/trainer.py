@@ -1,41 +1,9 @@
-"""Trains one (cell, model) through dicee.
+"""Train dicee models with optional sampler and parameter ablations.
 
-Standard runs are handed to dicee's own `Execute` pipeline unchanged, so
-model code, loss, negative sampling and checkpoint format are dicee's. Two
-interventions have no dicee equivalent and keep a local epoch loop over
-dicee's own model classes:
-
-- **sampling="self_only"** -- one of the negative slots is reserved for the
-  query's own opposite entity, the rest drawn uniformly, via
-  `hard_negative.HardNegativeDataset`. The default, `sampling="uniform"`
-  (replace head or tail with a uniformly drawn entity, side picked by a
-  fair coin), is the field-standard sampler and goes through dicee.
-- **freeze_relation_scaling** -- pins MuRE's relation_embeddings table (its
-  diagonal scaling) to ones and stops its gradient, giving MuRE TransE's
-  relation map exactly.
-
-KvsAll has no reserved-slot intervention to make (full candidate coverage),
-so it always goes through dicee.
-
-`margin` reaches TransE/TransH/RotatE as dicee's own `margin` argument,
-resolved per model through DEFAULT_MARGINS unless a run overrides it.
-MuRE does not read it: its score is `-||.||_2 + b_h + b_t`, with no margin
-term, so the value is inert for that model.
-
-`device` selects the hardware dicee trains on: "gpu" runs dicee's
-Lightning trainer (`trainer="PL"`, accelerator auto), "cpu" its
-`torchCPUTrainer`, "auto" the former when CUDA is available. The choice is
-hardware only -- CPU and GPU runs of the same config agree on Hits@1 and
-MRR, differing at most in the fourth decimal of Hits@3/@10 where a single
-tied rank falls the other way.
-
-No embedding is norm-constrained, and no dropout or label smoothing is
-used. Entity-norm projection, zero'd entity bias, self-adversarial
-re-weighting and structural negative pools are not implemented.
-
-Output contract (both paths): model.pt, configuration.json, report.json,
-entity_to_idx.csv, relation_to_idx.csv -- evaluation/evaluator.py loads any
-run back via dicee.static_funcs.load_model.
+Standard runs use dicee's Execute pipeline. Parameter freezing, bias
+projection and the reserved negative slot use a local loop over the same
+model classes. Both paths write checkpoints and entity/relation mappings
+for evaluation.evaluator.
 """
 
 import json
@@ -122,6 +90,9 @@ class ModelRoster:
     extra: dict[str, Any] = field(default_factory=dict)
     sampling: str = "uniform"
     freeze_relation_scaling: bool = False
+    freeze_transh_normal: bool = False
+    zero_entity_bias: bool = False
+    tie_entity_bias: bool = False
 
 
 class Trainer:
@@ -133,19 +104,26 @@ class Trainer:
             raise ValueError(f"sampling must be one of {sorted(SAMPLING_MODES)}, got {roster.sampling!r}")
         if roster.device not in DEVICE_MODES:
             raise ValueError(f"device must be one of {sorted(DEVICE_MODES)}, got {roster.device!r}")
+        if roster.zero_entity_bias and roster.tie_entity_bias:
+            raise ValueError("zero_entity_bias and tie_entity_bias are mutually exclusive")
         self.roster = roster
 
     @property
     def _is_intervention(self) -> bool:
-        """True when this run needs the local loop: dicee has no reserved-
-        slot negative sampler and no way to freeze a relation table."""
+        """Whether the sampler or parameter controls require the local loop."""
         r = self.roster
-        return r.sampling != "uniform" or r.freeze_relation_scaling
+        return (r.sampling != "uniform" or r.freeze_relation_scaling
+                or r.freeze_transh_normal or r.zero_entity_bias or r.tie_entity_bias)
 
     def run(self, source_path: str, run_dir: str, model_name: str,
             protocol: str = "realization") -> str:
         """source_path: a single triples file for realization, or a
         directory with train.txt/test.txt for generalization."""
+        r = self.roster
+        if (r.freeze_relation_scaling or r.zero_entity_bias or r.tie_entity_bias) and model_name != "MuRE":
+            raise ValueError("scaling and bias ablations require MuRE")
+        if r.freeze_transh_normal and model_name != "TransH":
+            raise ValueError("freeze_transh_normal requires TransH")
         self._cap_cpu_threads()
         args = self._build_args(source_path, run_dir, model_name, protocol)
         if self._is_intervention:
@@ -206,7 +184,7 @@ class Trainer:
             os.replace(produced, os.path.join(run_dir, "dicee_eval_report.json"))
         return run_dir
 
-    # -- local path (the two interventions) ----------------------------------
+    # -- local path (sampler and parameter interventions) ----------------------------------
     def _run_local(self, args, run_dir: str, model_name: str) -> str:
         import lightning as pl
         import torch
@@ -246,6 +224,11 @@ class Trainer:
                 loss = model.training_step(batch)
                 loss.backward()
                 optimizer.step()
+                if r.tie_entity_bias:
+                    with torch.no_grad():
+                        for name in ("b_h", "b_t"):
+                            weight = getattr(model, name).weight
+                            weight.fill_(weight.mean())
                 optimizer.zero_grad(set_to_none=True)
                 total_loss += loss.item()
                 n_batches += 1
@@ -254,7 +237,12 @@ class Trainer:
         model.eval()
         model.to("cpu")
         torch.save(model.state_dict(), os.path.join(run_dir, "model.pt"))
-        self._write_outputs(run_dir, kg, vars(args) | {"sampling": r.sampling})
+        self._write_outputs(run_dir, kg, vars(args) | {
+            "sampling": r.sampling,
+            "freeze_relation_scaling": r.freeze_relation_scaling,
+            "freeze_transh_normal": r.freeze_transh_normal,
+            "zero_entity_bias": r.zero_entity_bias,
+            "tie_entity_bias": r.tie_entity_bias})
         return run_dir
 
     def _build_model(self, args):
@@ -268,6 +256,13 @@ class Trainer:
             with torch.no_grad():
                 model.relation_embeddings.weight.fill_(1.0)
             model.relation_embeddings.weight.requires_grad_(False)
+        if self.roster.freeze_transh_normal:
+            model.relation_embeddings.weight.requires_grad_(False)
+        if self.roster.zero_entity_bias:
+            for name in ("b_h", "b_t"):
+                weight = getattr(model, name).weight
+                weight.detach().zero_()
+                weight.requires_grad_(False)
         return model
 
     def _build_loader(self, args, kg):

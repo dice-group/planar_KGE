@@ -1,0 +1,22 @@
+# tab:sup-capacity-ns50 (supp)
+"# Capacity and training budget under NegSample with 50 negatives: realization Hits@1 across a thirty-two-fold embedding-dimension sweep at two epoch budgets, mean over five seeds. Columns are the embedding dimension d. Neither dimension nor budget repairs the translational deficit; under sampled negatives TransE declines with dimension on all three families, and doubling the budget moves it by at most 0.021 at any dimension under either protocol. DistMult was not run on this grid, and TransH here is at the dicee default score offset, since no = 4 arm of the capacity sweep exists."
+,300 epochs,600 epochs
+Model,16,32,64,128,256,512,16,32,64,128,256,512
+multicolumn13@lApollonian
+TransE,0.280,0.303,0.273,0.258,0.227,0.193,0.295,0.294,0.272,0.263,0.228,0.180
+TransH,0.159,0.150,0.118,0.078,0.054,0.030,0.169,0.164,0.134,0.118,0.086,0.049
+RotatE,0.597,0.853,0.928,0.957,0.960,0.961,0.690,0.899,0.948,0.962,0.961,0.960
+MuRE,0.818,0.973,0.977,0.978,0.976,0.976,0.882,0.979,0.978,0.976,0.977,0.975
+ComplEx,0.366,0.890,0.985,0.992,0.990,0.988,0.473,0.925,0.976,0.982,0.988,0.989
+multicolumn13@lGrid
+TransE,0.405,0.443,0.441,0.404,0.351,0.272,0.493,0.492,0.463,0.420,0.368,0.316
+TransH,0.294,0.325,0.276,0.227,0.186,0.153,0.505,0.499,0.528,0.405,0.337,0.198
+RotatE,0.924,0.993,0.994,0.993,0.990,0.984,0.970,0.996,0.993,0.994,0.991,0.987
+MuRE,0.985,0.996,0.996,0.996,0.994,0.993,0.994,0.996,0.995,0.994,0.993,0.994
+ComplEx,0.819,0.972,0.989,0.989,0.989,0.985,0.883,0.967,0.980,0.985,0.987,0.977
+multicolumn13@lFlip-triangulation
+TransE,0.234,0.252,0.215,0.212,0.183,0.149,0.261,0.257,0.231,0.209,0.186,0.152
+TransH,0.166,0.156,0.156,0.117,0.088,0.044,0.212,0.205,0.192,0.154,0.122,0.072
+RotatE,0.598,0.890,0.971,0.983,0.986,0.986,0.742,0.931,0.981,0.986,0.985,0.985
+MuRE,0.845,0.997,0.997,0.997,0.996,0.996,0.930,0.997,0.997,0.997,0.996,0.994
+ComplEx,0.386,0.874,0.981,0.990,0.992,0.989,0.553,0.918,0.969,0.973,0.976,0.979

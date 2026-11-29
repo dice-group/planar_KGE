@@ -1,0 +1,11 @@
+# tab:sup-acycE (extra)
+"# Acyclic frequency control. Edge-matched tree (|V| = 2995, |E| = 2994). Realization Hits@1, mean over five seeds. The skeleton is a tree, so = 0 at every column and relation frequency is the only quantity the sweep moves. Each edge carries one triple, with no reflexive triple and no inverse pair, so no closed walk carries a nonzero signed multiplicity on any relation at all. The Apollonian block repeats the same |E|/|| grid on a cyclic skeleton and is the contrast of Table 3 of the main paper. MuRE and DistMult were not run on this control. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+||,8,10,13,19,30,50,85,145,255,455,805,1505,2398
+|E|/||,374.2,299.4,230.3,157.6,99.8,59.9,35.2,20.6,11.7,6.6,3.7,2.0,1.2
+TransE,1.000,0.999,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+TransH,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+RotatE,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+ComplEx,0.997,0.998,0.998,0.997,0.997,0.996,0.995,0.994,0.993,0.992,0.990,0.989,0.977
+multicolumn14@lApollonian at the same |E|/|| grid ( = 1995)
+TransE,0.158,0.194,0.214,0.252,0.288,0.357,0.448,0.585,0.740,0.829,0.858,0.908,0.939
+TransH,0.123,0.140,0.171,0.244,0.315,0.424,0.581,0.745,0.831,0.861,0.881,0.888,0.896

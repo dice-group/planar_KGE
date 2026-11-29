@@ -1,41 +1,10 @@
 #!/usr/bin/env python3
-"""selfcand_realkg.py -- the self-candidate rate P_self on a real-KG checkpoint.
+"""Tail-query self-candidate diagnostics with filtered candidates.
 
-`mechanism_probes.py` already computes this family of numbers, but only for a
-hardcoded list of synthetic cells and with per-row Python loops over the
-candidate set -- minutes per run on WN18RR, hours on FB15k-237. This is the
-same quantity computed the way `fast_evaluator` computes ranks: on the GPU,
-with the filter index built once in numpy.
-
-WHAT IS MEASURED. For a test triple (h, r, t) scored in the TAIL direction,
-the *self candidate* is the head entity h occupying a slot in its own
-candidate list. Define
-
-    P_self = P[ phi(h, r, h) > phi(h, r, t) ]
-
-over eligible test rows. This bounds Hits@1 <= 1 - P_self: whenever the
-self candidate outscores the true tail, the true tail cannot rank first.
-This script reports both sides so the bound can be checked rather than
-asserted.
-
-ELIGIBILITY, and why it is not the whole test set:
-
-  * h == t rows are dropped. The self candidate IS the target there, so the
-    comparison is vacuous (phi(h,r,h) > phi(h,r,h) is false by definition)
-    and counting them would dilute P_self toward 0.
-  * Rows where (h, r, h) is a known-true triple in the full graph are
-    dropped from the `filtered` variant. Standard filtered evaluation masks
-    known-true non-target candidates to -inf, so on those rows the self
-    candidate is masked and provably cannot beat the target -- it is not a
-    threat, and including it would again dilute P_self.
-
-Both variants are reported: `P_self_raw` over all h != t rows (the geometric
-statement -- does the self candidate win the comparison), and `P_self` over
-rows where it is additionally unmasked (the statement that binds Hits@1).
-On graphs with no reflexive edges these coincide.
-
-`collect(runs_glob)` runs `self_candidate_rate` over every run dir matching
-a glob, e.g. 'Experiments/selfcand_wn18rr/*'.
+S is the fraction of eligible queries whose highest-scoring wrong candidate
+is the head. P_self instead compares the head's score with the true tail's.
+Eligibility excludes reflexive targets and filtered known-true self triples.
+H@1 and MRR cover all queries; bound_slack uses the same all-query denominator.
 """
 import glob
 import json
@@ -83,6 +52,7 @@ def self_candidate_rate(run_dir: str, graph_path: str, eval_path: str,
 
     self_gt = torch.zeros(n, dtype=torch.bool, device=dev)   # phi(h,r,h) > phi(h,r,t)
     ranks = torch.empty(n, dtype=torch.long, device=dev)
+    top_wrong_is_self = torch.zeros(n, dtype=torch.bool, device=dev)
     top_is_self = torch.zeros(n, dtype=torch.bool, device=dev)
 
     bs = batch_size
@@ -101,6 +71,8 @@ def self_candidate_rate(run_dir: str, graph_path: str, eval_path: str,
             ranks[b0:b1] = ev._ranks(scores, e2,
                                      *ev._slice_filter(t_rows, t_cols, b0, b1, dev))
             top_is_self[b0:b1] = scores.argmax(dim=1) == e1
+            scores.scatter_(1, e2.view(-1, 1), float("-inf"))
+            top_wrong_is_self[b0:b1] = scores.argmax(dim=1) == e1
             b0 = b1
         except torch.cuda.OutOfMemoryError:
             if bs <= 8:
@@ -123,10 +95,11 @@ def self_candidate_rate(run_dir: str, graph_path: str, eval_path: str,
         "n_self_masked": int(masked_self.sum()),
         "P_self_raw": float(sg[raw_elig].mean()) if raw_elig.any() else float("nan"),
         "P_self": float(sg[bind_elig].mean()) if bind_elig.any() else float("nan"),
+        "S": float(top_wrong_is_self.cpu().numpy()[bind_elig].mean()) if bind_elig.any() else float("nan"),
         "P_top1_is_self": float(tis.mean()),
         "H@1_tail": float((rk == 1).mean()),
         "MRR_tail": float((1.0 / rk).mean()),
-        "bound_slack": float(1.0 - (sg[bind_elig].mean() if bind_elig.any() else 0.0)
+        "bound_slack": float(1.0 - (sg[bind_elig].sum() / n)
                              - (rk == 1).mean()),
     }
 

@@ -1,0 +1,9 @@
+# tab:sup-nonplanar (supp)
+"# The matched non-planar control of the Discussion: a connected graph drawn uniformly at the Apollonian cell's 1000 entities and 2994 edges, so = 1995 is fixed, carrying no symmetric pair. Full realization, five seeds. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+Model,MRR,H@1,H@3,H@10
+TransE,0.384 +- 0.003,0.047 +- 0.005,0.667 +- 0.007,0.950 +- 0.003
+TransH,0.463 +- 0.009,0.067 +- 0.020,0.869 +- 0.006,0.992 +- 0.001
+RotatE,0.988 +- 0.002,0.979 +- 0.004,0.997 +- 0.001,0.999 +- 0.001
+MuRE,0.997 +- 0.001,0.996 +- 0.001,0.999 +- 0.000,1.000 +- 0.000
+DistMult,0.943 +- 0.004,0.901 +- 0.007,0.988 +- 0.001,0.996 +- 0.000
+ComplEx,0.946 +- 0.012,0.906 +- 0.021,0.987 +- 0.004,0.996 +- 0.001

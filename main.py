@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""paper_repro -- minimal reproduction package for the paper.
+"""Planar knowledge graph generation, training and evaluation.
 
 Three parts, one entry point:
   patternkg   generates synthetic planar KGs (KGs/synthetic_planar/<cell>/)
@@ -122,7 +122,10 @@ def resolve_roster(args) -> ModelRoster:
                        device=args.device,
                        eval_every_n_epochs=args.eval_every_n_epochs, eval_at_epochs=eval_at_epochs,
                        extra=args.dicee_args, sampling=args.sampling,
-                       freeze_relation_scaling=args.freeze_relation_scaling)
+                       freeze_relation_scaling=args.freeze_relation_scaling,
+                       freeze_transh_normal=args.freeze_transh_normal,
+                       zero_entity_bias=args.zero_entity_bias,
+                       tie_entity_bias=args.tie_entity_bias)
 
 
 def print_roster(roster: ModelRoster) -> None:
@@ -399,6 +402,13 @@ def main():
                        choices=sorted(["uniform", "self_only"]),
                        help=f"NegSample negative-sampling mode (default: "
                        f"{ROSTER_DEFAULTS['sampling']}), see exp_runner/hard_negative.py")
+        p.add_argument("--freeze_transh_normal", action="store_true",
+                       help="freeze TransH projection normals at initialization")
+        biases = p.add_mutually_exclusive_group()
+        biases.add_argument("--zero_entity_bias", action="store_true",
+                            help="freeze MuRE entity biases to zero")
+        biases.add_argument("--tie_entity_bias", action="store_true",
+                            help="project each MuRE bias table to its mean after each step")
         p.add_argument("--freeze_relation_scaling", action="store_true",
                        help="MuRE-only ablation: pin MuRE's "
                        "relation-scaling table to ones, giving it TransE's "

@@ -1,0 +1,835 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{lineno}
+\usepackage[T1]{fontenc}
+\pdfgentounicode=1
+\usepackage{graphicx}
+\usepackage{amsmath}
+\let\Bbbk\relax
+\usepackage{amssymb}
+% acmart renews, but does not load, the proof environment: amsthm must be loaded
+% here (and \proof must NOT be \let to \relax) or theory.tex's proofs fail.
+\usepackage{amsthm}
+\usepackage{makecell}
+\usepackage{algorithm}
+\usepackage{hyperref}
+\usepackage{algpseudocode}
+\usepackage{xspace}
+\usepackage{xcolor,float}
+\usepackage{enumitem}
+\graphicspath{{figures/}}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\newcommand{\louis}[1]{\textcolor{blue}{Louis: #1}}
+
+
+\newcommand{\PENDING}[1]{{\color{red}\textbf{[PENDING:} #1\textbf{]}}}
+\newcommand{\prov}[1]{{\footnotesize\textsf{[#1]}}}
+
+\input{notation}
+
+
+
+\begin{document}
+
+
+\title{Knowledge Graph Embeddings Under Planar Structural Constraints: A Controlled Study}
+
+
+\begin{abstract}
+Knowledge graph embedding models are often trained and evaluated through link prediction on existing benchmarks, which differ in many combined structural properties such as the presence of cycles, node degree, and graph density. In these settings, it is hard to interpret the predictive performance of a model no single property can be credited for a model's performance.  We evaluate six embedding models under controlled variation of one property, cycle structure, on planar families that vary it at matched entity counts, on three city road networks and on non-planar controls. The embedding models with additive translational scoring functions fail proportionally to how few relations each cycle spreads its constraint across, while rotational and bilinear models change little, a separation that persists as embedding dimension grows. We attribute the failure to a condition that closed walks impose on the relation vectors, which leads models to score the query's own head entity outrank the true tail. On the real-world networks, the failure is near-total, at Hits@1 $0.003$ with Hits@10 $0.990$, so the models retrieve the correct answer but rank it below the query's own entity. Reserving one negative sample for that entity adds no parameters and recovers most of the gap on the synthetic graphs. We release the generator, the planar and road-network datasets and the code.
+% Knowledge graph embedding models are evaluated by link prediction on a few general-purpose benchmarks, which differ in many structural properties at once, so no single property can be credited for a model's performance. Structural analyses of these models compare graphs that already exist, so the property under test moves together with degree, density and semantic content. We evaluate six embedding models under controlled variation of one property, cycle structure, on planar families that vary it at matched entity counts, on three city road networks and on non-planar controls. The two additive translational models fail in proportion to how few relations each cycle spreads its constraint across, while rotational and bilinear models change little, a separation that persists as embedding dimension grows. We trace the failure to a condition that closed walks impose on the relation vectors alone, and derive from it the premise rate, a diagnostic that reads off any trained checkpoint in a single pass with no held-out split and upper-bounds Hits@1. On the real-world networks, the failure is near-total, at Hits@1 $0.003$ with Hits@10 $0.990$, so the true answer is retrieved and then ranked below the query's own entity. Reserving one negative sample for that entity adds no parameters and recovers most of the gap on the synthetic graphs. We release the generator, the planar and road-network datasets and the code.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10010147.10010257.10010293.10010294</concept_id>
+<concept_desc>Computing methodologies~Neural networks</concept_desc>
+<concept_significance>500</concept_significance></concept>
+<concept><concept_id>10010147.10010257.10010293.10010319</concept_id>
+<concept_desc>Computing methodologies~Learning latent representations</concept_desc>
+<concept_significance>500</concept_significance></concept>
+<concept><concept_id>10002951.10003227.10003351</concept_id>
+<concept_desc>Information systems~Data mining</concept_desc>
+<concept_significance>300</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Neural networks}
+\ccsdesc[500]{Computing methodologies~Learning latent representations}
+\ccsdesc[300]{Information systems~Data mining}
+
+\keywords{Knowledge Graph Embeddings, Link Prediction,
+Planar Graphs}
+
+\maketitle
+\section{Introduction}
+\label{sec:introduction}
+
+Knowledge graphs (KGs) model entities as vertices and relations as labeled edges~\cite{hogan2021knowledge}, and knowledge graph embedding (KGE) methods learn vector-space representations of both that underpin link prediction. The field has produced many scoring functions, each built on a different geometric idea: translational models~\cite{bordes2013translating}, rotational models~\cite{sun2019rotate}, and bilinear and hypercomplex models~\cite{yang2014embedding,trouillon2016complex}. Progress on link prediction has since moved toward architectures that aggregate information over an entity's neighborhood, whether via message passing~\cite{schlichtkrull2018modeling,vashishth2020compgcn,zhu2021nbfnet} or attention over neighbors~\cite{nathani2019attention}. These often set the state of the art, at a cost that scales with the neighborhood traversed. Shallow scoring functions score a triple in closed form and remain the substrate for large-scale embeddings~\cite{lerer2019pytorch,zheng2020dglke} and for drug discovery and recommendation~\cite{zeng2022toward,wang2019knowledge}. Under a common training protocol the accuracy gap is also smaller than the leaderboards suggest~\cite{ruffinelli2020teach,ali2022bringing}. These models lack an account of the conditions under which they fail.
+
+KGE models are almost always compared the same way: ranked by aggregate metrics on benchmark datasets with structure left uncontrolled, so a score cannot be traced to any single property. We instead isolate one such property: the cyclic structure of the graph. Most scoring functions treat a relation as a \emph{transformation} that maps the head entity to the tail, and along any closed walk these transformations compose. For an additive transformation, the entity terms cancel out, leaving a condition only on the relation vectors, while rotational, bilinear and hybrid scoring functions leave conditions of a different form.
+% , and only the additive ones couple a relation's norm to the residuals the walk carries.
+This separates the model classes by how they use relations as transformations, and we then measure what cyclic structure each side costs.
+% Where one relation is stored in both directions of an edge, a rotation by $\pi$ satisfies the resulting condition and no nonzero vector in $(\mathbb{R}^d,+)$ does.
+
+We evaluate six KGE models while varying cyclic structures in a controlled manner. Planar subclasses provide that control, because Euler's formula makes their edge bounds tighten from one subclass to the next and cycle rank follows edge count at a fixed vertex count. The selected subclass determines how much cyclic structure a graph carries at matched entity counts. Each subclass varies the \emph{cyclic load}, the density with which a graph's closed walks concentrate onto the relation vectors. We compare the KGE models on  such seven synthetic planar subclasses and planar-reduced city road networks, which are near-planar structures by default.  Experiments show that cyclic load costs the two additive translational models the most in link prediction, and a sixteen-fold increase in embedding dimension does  overcome the deficit.  While full candidate coverage during training improves model performance, it cannot fully recover. This pattern also appears on a non-planar graph matched in size and cycle count, suggesting the translational model's performance drop follows cycle structure, not the planarity used to control it.
+
+\begin{itemize}
+\item We introduce a controlled benchmark suite for studying how cycle
+concentration and relation reuse affect knowledge graph embedding models.
+% \item We measure the effect of cyclic structure on  KGE models using synthetic planar graphs that vary it at matched entity counts.
+% and with controls that hold relation frequency, edge count and planarity fixed.
+% and on relabelings that vary it within one fixed skeleton and edge set,
+\item We identify the failure's per-query form, the query's own entity displacing the true answer, and show that its rate bounds Hits@1.
+% and is measurable on any checkpoint in one pass.
+\item We show that reserving one negative-training slot for the query entity improves link prediction performance without adding model parameters.
+% \item We release the generator, the planar and road-network datasets and the code.\footnote{Repository URL withheld for anonymous review.}
+\end{itemize}
+
+\section{Background}
+\label{sec:background}
+
+\subsection{Preliminaries and Notation}
+
+
+\textbf{Graphs and cycle space.} We write $G = (V,E)$ for an undirected graph with vertex set $V$ and edge set $E$, where every edge is an unordered pair of distinct vertices. A \emph{closed walk} in $G$ is a sequence of vertices and edges beginning and ending at the same vertex, with consecutive vertices joined by the corresponding edge; when it visits no vertex twice apart from that shared endpoint we call it a \emph{cycle} $C$, of length $|C| = k$. The number of independent cycles in $G$ is its \emph{cycle space dimension} $\beta(G)$~\cite{DiestelGraphTheory} and for the connected graphs used throughout, $\beta(G) = |E|-|V|+1$, one independent cycle for each edge beyond a spanning tree. A set of $\beta(G)$ independent cycles is a \emph{cycle basis} of $G$.
+
+
+\textbf{Planar graphs.} A graph $G$ is \emph{planar} if it admits an embedding in the plane in which no two edges intersect except at common endpoints~\cite{DiestelGraphTheory,kennedy1985theorem}. Euler's formula implies that simple planar graphs satisfy $|E| \le 3|V|-6$ for $|V| \ge 3$. Tighter bounds hold for the subclasses used in this work~\cite{DiestelGraphTheory}.
+
+
+\textbf{Knowledge graphs.} A knowledge graph records relational triples $(h,r,t)$, where $h$ and $t$ are the head and tail entities and $r$ the relation between them \cite{hogan2021knowledge,demir2023clifford}. Formally it is a set $ \mathcal{K} := \{ (h,r,t) \mid h,t \in \mathcal{E},\ r \in \mathcal{R} \} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}, $ where $\mathcal{E}$ and $\mathcal{R}$ denote the sets of entities and relations, respectively. Its \emph{skeleton} is the undirected graph $G = (V,E)$ with $V = \mathcal{E}$ and one edge $\{h,t\}$ for every triple $(h,r,t) \in \mathcal{K}$, so that the cyclic structure of a knowledge graph is that of its skeleton. Let $W = (v_0,e_1,\dots,e_k,v_k{=}v_0)$ be a closed walk on the skeleton of $\kg$, each step $e_i$ a stored triple joining $v_{i-1}$ and $v_i$; steps are triples and not undirected edges, since an inverse pair places a different relation on an edge in each direction. Write $\ell(e_i)\in\relations$ for the step's relation, $\sigma_i$ for its \emph{traversal sign}, $+1$ or $-1$ according as the triple is stored as $(v_{i-1},\ell(e_i),v_i)$ or reversed, $\ell(W)$ for the distinct relations on $W$, and $\mu_W(r)=\sum_{i:\ell(e_i)=r}\sigma_i$ for the signed multiplicity of $r$.
+
+\subsection{Knowledge Graph Embeddings}
+% \input{tables/scoring_func}
+KGE models are typically defined through a parameterized scoring function $\phi_\Theta: \mathcal{E} \times \mathcal{R} \times \mathcal{E} \to \mathbb{R}$, where the parameters $\Theta$ usually consist of one embedding per entity and per relation, together with any further learnable components~\cite{demir2023clifford}. Embeddings are set in boldface throughout --- $\mathbf{h}, \mathbf{t}$ for entities and $\mathbf{r}$ for relations --- and all lie in a $d$-dimensional space.
+
+\textbf{TransE}~\cite{bordes2013translating} models relations in KGs as additive translations in $\mathbb{R}^d$, and \textbf{TransH}~\cite{wang2014knowledge} as translations on relation-specific hyperplanes. \textbf{MuRE}~\cite{balazevic2019multi} combines multiplicative entity scaling with additive translation and entity-specific biases, and is the Euclidean variant of the MuRP model introduced in the same work. \textbf{DistMult}~\cite{yang2014embedding} employs a multiplicative interaction function in $\mathbb{R}^d$, \textbf{ComplEx}~\cite{trouillon2016complex} extends it to $\mathbb{C}^d$ to model asymmetric relations, and \textbf{RotatE}~\cite{sun2019rotate} models relations as rotations in $\mathbb{C}^d$. Further models explore richer algebraic structures~\cite{demir2021convolutional,cao2021dual,demir2023clifford,kamdem2024embedding}. Table~\ref{tab:scoring_function} gives the scoring function of each model we study.
+
+\begin{table}[t]
+\centering
+\caption{Scoring functions of the KGE models analysed in this work.}
+ % $\mathbf{w}_r$ is TransH's unit hyperplane normal for relation $r$, $\mathbf{S}_r$ MuRE's per-relation diagonal scaling, $b_h$ and $b_t$ its per-entity biases, and $\circ$ the Hadamard product.
+\label{tab:scoring_function}
+\small
+\begin{tabular}{ll}
+\toprule
+Model & Scoring Function $\scoreFunc_\Theta(h,r,t)$ \\
+\midrule
+TransE~\cite{bordes2013translating}
+& $-\|\mathbf{h} + \mathbf{r} - \mathbf{t}\|$ \\
+TransH~\cite{wang2014knowledge}
+& $-\|(\mathbf{h} - \mathbf{w}_r^\top \mathbf{h}\, \mathbf{w}_r) + \mathbf{r} - (\mathbf{t} - \mathbf{w}_r^\top \mathbf{t}\, \mathbf{w}_r)\|^2$ \\
+MuRE~\cite{balazevic2019multi}
+& $-\|\mathbf{S}_r \mathbf{h} + \mathbf{r} - \mathbf{t}\| + b_h + b_t$ \\
+RotatE~\cite{sun2019rotate}
+& $-\|\mathbf{h} \circ \mathbf{r} - \mathbf{t}\|$ \\
+DistMult~\cite{yang2014embedding}
+& $\langle \mathbf{h}, \mathbf{r}, \mathbf{t} \rangle$ \\
+ComplEx~\cite{trouillon2016complex}
+& $\mathrm{Re}(\langle \mathbf{h}, \mathbf{r}, \overline{\mathbf{t}} \rangle)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Related Work}
+\label{sec:related}
+\paragraph{Graph structure and KGE performance.}
+Rossi et al.\ related the per-relation accuracy of sixteen link-prediction models to structural features such as node degree and relation cardinality \cite{rossi2021survey}, and Sardina and O'Sullivan showed these determine embedding quality consistently across model and hyperparameter choices \cite{sardina2022structural,sardina2024twig}. Bonner et al.\ trained five of the six models we study on HetioNet and found high-degree entities preferentially ranked above lower-degree entities with observed links \cite{bonner2022topological,cattaneo2025topology}. Christou and Shimizu built SKG-237, matched to FB15k-237 in node, edge and predicate counts and in degree and centrality distributions but carrying arbitrary facts, on which TransE collapses \cite{christou2026experiments}. Sardina et al.'s survey identifies the absence of structurally controlled benchmark graphs as the literature's principal limitation \cite{sardina2024survey}. 
+% These studies vary degree, connectivity or semantic content by comparing existing graphs; we vary cyclic structure directly, moving one structural quantity while holding the others fixed.
+
+\paragraph{Cycles in relational learning.}
+Yan et al.'s CBGNN represents inference rules as cycles and learns representations of a cycle-space basis with a GNN for inductive relation prediction \cite{yan2022cycle}. Gebhart et al.\ introduced knowledge sheaves, a cellular-sheaf formulation in which an embedding is an approximate global section and consistency around a cycle is a cohomological condition \cite{gebhart2023knowledgesheaves}. Both build a model on cycles. The condition we use is standard, that an edge-valued signal is induced by differences of vertex potentials exactly when its circulation vanishes on the cycle space.
+% and for a translational score it applies coordinatewise to the relation displacements.
+
+\paragraph{Planarity and embedding geometry.}
+Dimitrov et al.\ proposed PlanE, which encodes planar decompositions and cyclic orderings to learn complete invariants of planar graphs \cite{dimitrov2023plane}. Bause et al.\ introduced the cyclic adjacency transform, after which standard message passing becomes maximally expressive on outerplanar graphs \cite{bause2025maximally}. A separate line alters the space in which relations act, embedding knowledge graphs on a torus \cite{ebisu2018toruse}, varying the embedding space on fixed benchmarks.
+% or representing relations as non-abelian group elements \cite{xu2019dihedral,yang2020nage}
+
+
+
+\section{Generating Graphs with Controlled Cycle Structure}
+\label{sec:generation}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=0.48cm,y=0.48cm,font=\footnotesize,
+  nd/.style={circle,fill=black,inner sep=0pt,minimum size=2.6pt},
+  ed/.style={draw=black!70,line width=0.35pt}]
+
+\begin{scope}
+ \foreach \i/\x/\y in {1/2/3.2,2/1/2.1,3/3/2.1,4/0.3/1.0,5/1.6/1.0,6/2.5/1.0,7/3.7/1.0,8/0.3/-0.1,9/1.6/-0.1,10/2.5/-0.1} {\coordinate (a\i) at (\x,\y);}
+ \foreach \u/\v in {1/2,1/3,2/4,2/5,3/6,3/7,4/8,5/9,6/10} {\draw[ed] (a\u)--(a\v);}
+ \foreach \i in {1,...,10} {\node[nd] at (a\i) {};}
+ \node at (2,-1.9) {Tree};
+\end{scope}
+
+\begin{scope}[xshift=2.5cm]
+ \foreach \i/\x/\y in {1/2/3.2,2/1.1/2.3,3/2.9/2.3,4/2/1.4,5/1.1/0.5,6/2.9/0.5,7/2/-0.4,8/2/-1.3} {\coordinate (b\i) at (\x,\y);}
+ \foreach \u/\v in {1/2,1/3,2/4,3/4,4/5,4/6,5/7,6/7,7/8} {\draw[ed] (b\u)--(b\v);}
+ \foreach \i in {1,...,8} {\node[nd] at (b\i) {};}
+ \node at (2,-1.9) {Series--parallel};
+\end{scope}
+
+\begin{scope}[xshift=5.0cm]
+ \foreach \i/\x/\y in {1/2/2.7,2/3.20/2.20,3/3.7/1,4/3.20/-0.20,5/2/-0.7,6/0.80/-0.20,7/0.3/1,8/0.80/2.20} {\coordinate (c\i) at (\x,\y);}
+ \foreach \u/\v in {1/2,2/3,3/4,4/5,5/6,6/7,7/8,8/1,1/3,3/5,5/7,1/5} {\draw[ed] (c\u)--(c\v);}
+ \foreach \i in {1,...,8} {\node[nd] at (c\i) {};}
+ \node at (2,-1.9) {Outerplanar};
+\end{scope}
+
+\begin{scope}[xshift=7.5cm]
+ \foreach \i/\x/\y in {1/2/2.7,2/3.4/1,3/2/-0.7,4/0.6/1,5/2/1,6/2.7/1.35} {\coordinate (d\i) at (\x,\y);}
+ \foreach \u/\v in {1/2,2/3,3/4,4/1,5/1,5/3,6/2,6/5} {\draw[ed] (d\u)--(d\v);}
+ \foreach \i in {1,...,6} {\node[nd] at (d\i) {};}
+ \node at (2,-1.9) {Bipartite};
+\end{scope}
+
+\begin{scope}[xshift=10.0cm]
+ \foreach \r in {0,1,2,3} {\foreach \c in {0,1,2,3} {\coordinate (g\r\c) at ({\c*1.15+0.35},{2.7-\r*1.15});}}
+ \foreach \r in {0,1,2,3} {\foreach \c [evaluate=\c as \cn using int(\c+1)] in {0,1,2} {\draw[ed] (g\r\c)--(g\r\cn);}}
+ \foreach \r [evaluate=\r as \rn using int(\r+1)] in {0,1,2} {\foreach \c in {0,1,2,3} {\draw[ed] (g\r\c)--(g\rn\c);}}
+ \foreach \r in {0,1,2,3} {\foreach \c in {0,1,2,3} {\node[nd] at (g\r\c) {};}}
+ \node at (2.07,-1.9) {Grid};
+\end{scope}
+
+\begin{scope}[xshift=12.5cm]
+ \foreach \i/\x/\y in {1/0.4/-0.5,2/2.0/-0.7,3/3.6/-0.4,4/0.3/1.0,5/2.1/1.2,6/3.7/0.9,7/0.5/2.6,8/1.9/2.8,9/3.5/2.5} {\coordinate (f\i) at (\x,\y);}
+ \foreach \u/\v in {1/2,2/3,4/5,5/6,7/8,8/9,1/4,4/7,2/5,5/8,3/6,6/9,1/5,2/6,4/8,5/9} {\draw[ed] (f\u)--(f\v);}
+ \foreach \i in {1,...,9} {\node[nd] at (f\i) {};}
+ \node at (2,-1.9) {Flip-triangulation};
+\end{scope}
+
+\begin{scope}[xshift=15.0cm]
+ \foreach \i/\x/\y in {1/2/2.9,2/0.4/-0.6,3/3.6/-0.6,4/2/0.567,5/1.467/0.956,6/2/-0.211} {\coordinate (p\i) at (\x,\y);}
+ \foreach \u/\v in {1/2,2/3,3/1,4/1,4/2,4/3,5/1,5/2,5/4,6/2,6/3,6/4} {\draw[ed] (p\u)--(p\v);}
+ \foreach \i in {1,...,6} {\node[nd] at (p\i) {};}
+ \node at (2,-1.9) {Apollonian};
+\end{scope}
+
+\end{tikzpicture}
+\caption{\looseness=-1 One small instance of each planar family, drawn schematically and ordered as in Table~\ref{tab:families}. Each panel is built by the construction of Section~\ref{sec:generation} at a size that can be drawn, so the Bipartite and Apollonian panels saturate $|E| = 2|V|-4$ and $|E| = 3|V|-6$ as their classes allow, and the Tree panel carries no cycle. Table~\ref{tab:families} gives the statistics of the cells actually trained on, at $|V| = 1000$.}
+\label{fig:families}
+\end{figure*}
+
+To evaluate KGE models under controlled structural variation, we generate synthetic KGs from several well-studied planar families, in which cyclic structure is set by the choice of family. The families are chosen by their edge bounds: a tree carries no cycle, series--parallel and outerplanar graphs admit at most $2|V|-3$ edges, maximal planar bipartite graphs exactly $2|V|-4$, and a planar triangulation $3|V|-6$, so the choice of family fixes a ceiling on $\beta$ at a fixed vertex count. The families realize those ceilings unevenly: Bipartite and Apollonian reach their class maximum exactly and Flip-triangulation comes within $15$ of it, while Series--parallel and Outerplanar reach $402$ and $496$ against a ceiling of $998$, so the ladder is bounded by the class and not fixed by it.
+%rather than observed in a source graph.
+Existing generators target different goals: structure-mimicking methods reproduce degree and relation statistics \cite{roder2021lemming,palowitch2022graphworld}, rule- and schema-driven ones fix logical or ontological structure \cite{thanapalasingam2023intelligraphs,hubert2023pygraft}, and uniform samplers for planar classes draw a typical member of a class without matching two graphs on a chosen statistic \cite{fusy2009uniform}.
+
+% Planarity enters this design as an instrument. \emph{Tree}, \emph{series--parallel}, \emph{maximal planar bipartite} and \emph{planar triangulation} are standard classes with published generators, so a third party can rebuild the ladder from the class names alone and extend it with a class we never ran, and the class bound fixes its endpoints while the generator sets where a family lands inside its own bound. Three paths from the choice of subclass to Hits@1 run outside the cycle structure, and one control closes each: label sparsity, separated on an acyclic skeleton at matched edges per relation (Section~\ref{sec:res-frequency}); planarity under held-out evaluation, tested on non-planar graphs whose cycle count moves at a fixed edge count (Section~\ref{sec:res-holdout}); and planarity under realization, tested on a non-planar graph matched to Apollonian in entity count, edge count and cycle rank (Section~\ref{sec:discussion}). Topology and relation labels are generated in two separate stages, in that order.
+
+
+
+\begin{itemize}[leftmargin=1.1em,itemsep=2pt,topsep=3pt,parsep=0pt]
+\item \textbf{Tree.} The cycle-free control: acyclic connected graphs with $|E| = |V|-1$ and $\beta = 0$, sampled uniformly from the labeled trees on $|V|$ vertices.
+
+\item \textbf{Series--parallel.} Graphs of treewidth at most two, free of $K_4$ minors. Starting from a single edge, a uniformly chosen edge is repeatedly either subdivided or placed in parallel with a two-edge path through a new vertex, until $|V|$ vertices are reached.
+
+\item \textbf{Outerplanar.} Graphs in which every vertex lies on the outer face. The $|V|$-cycle is extended with chords drawn by recursively bisecting the vertex interval.
+
+\item \textbf{Bipartite.} Maximal planar bipartite graphs, free of odd cycles and hence of triangles. From $C_4$, a new vertex is repeatedly placed inside a uniformly chosen quadrilateral face and joined to one pair of diagonally opposite vertices, splitting it into two quadrilaterals; every internal face stays a $4$-cycle and the construction saturates $|E| = 2|V|-4$.
+
+\item \textbf{Grid.} A square lattice joining each vertex to its horizontal and vertical neighbors: every internal face is a $4$-cycle, maximum degree four, no odd cycles. The topology is deterministic, so the seed affects only labeling.
+
+\item \textbf{Flip-triangulation.} A near-maximal triangulation of a random planar point set. A Delaunay triangulation of points drawn uniformly in the unit square is perturbed by repeated diagonal flips, each accepted only where the two incident triangles form a strictly convex quadrilateral, which preserves $|V|$, $|E|$, $\beta$ and planarity while randomizing the degree distribution.
+
+\item \textbf{Apollonian.} Planar $3$-trees, also called stacked triangulations, maximal planar with heavy-tailed degree distributions. Starting from a single triangle, a new vertex is repeatedly placed inside a uniformly chosen triangular face and joined to its three boundary vertices.
+
+\end{itemize}
+
+
+\begin{table}[t]
+\centering
+\caption{Graph and labeling statistics for the synthetic KGs. Each graph is connected, so $\beta = |E|-|V|+1$. $|\relations|$ is the number of instantiated relations, and $\overline{q(C)}$ the mean number of distinct relations per cycle over a near-minimal cycle basis.}
+% Neither the reuse index nor $\overline{q(C)}$ orders the cells across topologies (Section~\ref{sec:discussion}).
+% and $\delta$ the edges on which the labeler had to repeat a relation already incident to an endpoint.
+\label{tab:families}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Family & $|V|$ & $|E|$ & $\beta$ & $|\relations|$ & $\overline{q(C)}$ \\
+\midrule
+Tree               & 1000 &  999 &    0 & 26 & --   \\
+Series--parallel   & 1000 & 1401 &  402 & 12 & 3.74 \\
+Outerplanar        & 1000 & 1495 &  496 & 10 & 3.00 \\
+Bipartite          & 1000 & 1996 &  997 & 15 & 3.45 \\
+Grid               & 1024 & 1984 &  961 & 14 & 3.58 \\
+Flip-triangulation & 1000 & 2979 & 1980 & 31 & 2.98 \\
+Apollonian         & 1000 & 2994 & 1995 & 31 & 2.90 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+Relation labels are assigned in three passes over disjoint edge sets: cardinality patterns on \emph{hub-incident} edges, those touching one of the highest-degree vertices, where a $1$--$N$ relation admits many tails per head, an $N$--$1$ relation many heads per tail and an $N$--$N$ relation both; inverse pairs emitting both directions of a sampled edge under two different labels; and a class-conditioned background vocabulary $\relations_{\mathrm{bg}}$ on the rest, sized to keep relation frequencies close to uniform.
+% and avoid the imbalance of benchmarks like FB15k-237~\cite{toutanova2015fb15k237}.
+The background pass increases the number of distinct relations on a cycle with its length, %the number $q(C)=|\ell(C)|$
+so a longer cycle spreads its constraint over more relation vectors. Where the vocabulary is exhausted at both endpoints, the labeler repeats a relation already incident to them, a $1$--$N$ configuration orthogonal to any cycle. % column $\delta$ of Table~\ref{tab
+% column $\delta$ of Table~\ref{tab:families} counts those edges, and they do not track cyclic structure.
+
+% Because the inverse pass stores both directions under distinct, asymmetric relation labels, a cell also contains two-step closed walks that no cycle basis counts. They use two distinct labels, so they pin no single relation vector, and their share is small, $49$ pairs on the tree to $149$ on Apollonian against $999$ to $2994$ edges. The acyclic control of Section~\ref{sec:res-frequency} therefore disables the inverse and cardinality passes and raises $|\relations_{\mathrm{bg}}|$ to compensate.
+The inverse pass adds a second triple for each sampled edge, in the reverse direction under a different label, so a cell also contains two-step walks, out to a neighbor and back, that the cycle basis does not count. Because the two steps carry different labels, no single relation repeats around them, and the pairs are rare, $49$ on the tree's $999$ edges and $149$ on Apollonian's $2994$. Even so, the acyclic control of Section~\ref{sec:res-frequency} disables both the inverse and cardinality passes, so the tree carries no closed walk of any kind, and raises $|\relations_{\mathrm{bg}}|$ to keep the relation count unchanged.
+
+
+
+
+
+\section{Experimental Observations}
+\label{sec:observations}
+\phantomsection\label{sec:setup}
+
+
+\paragraph{\textbf{Experimental setup}.}  We use the implementations of
+KGE models from the dice-embedding framework \cite{demir2022hardware},
+% whose scoring functions are given in
+% Table~\ref{tab:scoring_function},
+and train at a learning rate of $0.05$ with a batch size of $512$. All six share one objective, binary cross-entropy on the logit each scoring function returns, with $50$ negatives per positive drawn by replacing the head or the tail with a uniformly chosen entity, the side picked by a fair coin. No embedding is norm-constrained, no weight decay is applied and no dropout or label smoothing is used.
+% so nothing in the optimizer penalizes $\|\mathbf{r}\|$ and the relation norms of Section~\ref{sec:res-dial} move only under the data.
+
+We conduct experiments and report results under two distinct evaluation settings. Under \emph{full-graph realization} the models are trained and evaluated on every triple of the graph, which measures whether a model can encode the graph it was shown rather than whether it predicts unseen links. Under the standard train/test split, the graph is partitioned into observed and held-out triples. Both settings rank candidates using standard link prediction evaluation metrics: Mean Reciprocal Rank (MRR) and Hits@K (1 and 10). 
+% Note that we report only the representative results (i.e. select dataset-model pairs and metrics ) in the following sections, but report the results for all model-dataset values across all evaluation metrics in the supplementary materials.
+
+
+% Unless a sentence says otherwise, every number below is measured on the \emph{base cell}: the Table~\ref{tab:families} graph at $d = 32$, $300$ epochs, $50$ uniform negatives, full-graph realization, and the mean of five training seeds. Figure~\ref{fig:heatmap} reports the base cell for all seven families, and \emph{the tree} without further qualification means its tree row. Every departing number carries a tag naming the departure, such as ($k{=}3$ subdivision, reuse), ($d = 512$), (KvsAll) or (held-out).
+
+
+\subsection{Realization across the planar families}
+\phantomsection\label{sec:res-separation}
+
+
+
+Figure~\ref{fig:heatmap} reports realization Hits@1 for the six models on the base cell of each of the seven planar families, one panel entry per model--family pair and each entry a mean over five seeds. Every model exceeds $0.94$ on the tree and on Series--parallel. The gap between models opens on Outerplanar and Bipartite, where TransE falls to $0.701$ and $0.561$ and TransH to $0.499$ and $0.491$, while RotatE, MuRE, DistMult and ComplEx stay above $0.91$. It widens on the grid and is largest on the two triangulated families, where the translational models fall below $0.31$ and the others hold between $0.853$ and $0.997$. Rows follow the order of Table~\ref{tab:families}, which rises from the acyclic tree to near the planar maximum on the two triangulated families.
+% The reuse index $\beta/|\relations|$ flattens over the last four families while the cycle count keeps rising.
+% Only the two additive translational models follow that ordering,
+TransE drops Hits@1 by $0.69$ and TransH by $0.85$ between the tree and Apollonian. The deficit grows along that ladder without following $\beta$ point for point: Bipartite carries $997$ cycles at TransE $0.561$ against the grid's $961$ at $0.443$, and Apollonian's $1995$ at $0.303$ against Flip-triangulation's $1980$ at $0.252$. The other four models stay above $0.85$ across the whole ladder, dipping most for RotatE, which loses $0.15$ over the span while the remaining three models lose at most $0.11$. The families differ simultaneously in density, degree distribution, cycle overlap and label composition, so the comparison fixes the ordering without isolating its cause.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig9_realization_heatmap_nr50_e300_h1.pdf}
+\caption{\looseness=-1 Realization Hits@1 across seven planar families and six models, averaged over five seeds. }
+% Rows follow the structural ladder of Table~\ref{tab:families}.}
+\label{fig:heatmap}
+\end{figure}
+
+
+\subsection{Relation reuse within a fixed skeleton}
+\label{sec:res-dose}
+
+
+
+A vocabulary sweep leaves the graph topology untouched and varies only the labeling. To vary the cyclic load a fixed set of closed walks places on the relation vectors, we hold the skeleton, seed, $\beta$ and edge set fixed and vary only the background-vocabulary size $|\relations_{\mathrm{bg}}|$, over eleven to thirteen logarithmically spaced values depending on the family, with labels drawn from the full vocabulary. No edge is added or removed, so the sweep changes only the number of relations shared across the same cycles, and the reuse index $\beta/|\relations|$ moves through its denominator.
+%, from $0.83$ to $249$ on Apollonian and over comparable ranges elsewhere.
+
+Figure~\ref{fig:dose} plots realization Hits@1 against the reuse index $\beta/|\relations|$ on the Bipartite, Grid, Flip-triangulation and Apollonian skeletons, one point per vocabulary size and each point a mean over five seeds. The translational models decline monotonically over the whole range: TransE falls from $0.939$ to $0.158$ on Apollonian and by comparable amounts on the other three families, with Spearman $\rho$ between $-0.98$ and $-1.00$ against the reuse index over the eleven to thirteen points of each sweep, and TransH tracks it, losing between $0.46$ and $0.88$. The other four models barely respond over the same hundred-fold to three-hundred-fold range: RotatE loses at most $0.13$, MuRE at most $0.06$ and DistMult at most $0.23$, while ComplEx ends higher on every family. Moving one quantity and leaving the graph untouched therefore reproduces the ordering of Figure~\ref{fig:heatmap} within a single skeleton.
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig1_seedavg_load_response_h1.pdf}
+\caption{\looseness=-1 Realization Hits@1 against the reuse index $\beta/|\relations|$ on the Bipartite, Grid, Flip-triangulation and Apollonian skeletons, with the skeleton, seed and edge set held fixed and only the background vocabulary varied. Bands show $\pm1$ standard deviation over five seeds. }
+%The cycle-space dimension $\beta$ is constant along each curve}
+%what varies is how many labels its constraints are spread across.}
+\label{fig:dose}
+\end{figure}
+
+
+\subsection{Relation frequency as a confound}
+\label{sec:res-frequency}
+
+The first of the three controls named in Section~\ref{sec:generation} closes the path that runs from label sparsity to Hits@1. Holding the skeleton fixed holds both $\beta$ and $|E|$ fixed, so along every curve in Figure~\ref{fig:dose} the reuse index $\beta/|\relations| = (\beta/|E|)\cdot(|E|/|\relations|)$ is proportional to $|E|/|\relations|$, the average number of edges per relation. The two are perfectly collinear within a sweep, and Figure~\ref{fig:dose} alone cannot distinguish cyclic load from label sparsity. Where $\beta/|E|$ varies, the reuse index and edges per relation diverge across families, and the frequency account loses its ordering. Over the seven base cells, TransE's Hits@1 has Spearman $\rho = 0.00$ against $|E|/|\relations|$, rising to $+0.60$ over the six cyclic cells alone, so the one acyclic cell accounts for the entire discrepancy. Families vary in density, degree, cycle overlap and labeling at once, so this comparison bounds the frequency account without establishing the cyclic one. Separating them requires an intervention that moves relation frequency with cycles removed.
+
+
+
+We therefore rebuild the vocabulary sweep on a tree: it carries no cycles, matches the Apollonian cell exactly on edge count, and uses the same thirteen realized vocabularies, so $|E|/|\relations|$ traverses the identical range while $\beta$ is zero throughout. The tree stores one triple per edge, with no self-loops, antiparallel pairs or inverse injection, so it carries no closed walk of any length, and its three-times-larger candidate set makes it a conservative control. Table~\ref{tab:acyclic} reports both skeletons at the same thirteen points: TransE holds at $1.000$ on the tree at every point, as do TransH and RotatE, while ComplEx drifts from $0.998$ to $0.977$. Over the identical range on the cyclic Apollonian skeleton, TransE falls from $0.939$ to $0.158$.
+
+A second tree sweep matched on $|V|$ rather than $|E|$, with the vocabulary grid rescaled to the same edges per relation, also gives $1.000$ throughout, and a third sweep with the inverse and cardinality passes restored costs the translational models a uniform $0.004$--$0.006$ with no trend across the vocabulary range.
+
+Compressing Apollonian's vocabulary also forces the labeler to repeat relations at shared endpoints, a $1$--$N$ configuration translational models handle poorly~\cite{wang2014knowledge}, so the widest reading of the sweep moves cycles and that configuration together. Write $\delta$ for the number of edges carrying such a repeat: it is $0$ at the six largest vocabularies and rises to $1519$ of $2994$ edges at the smallest. Over those six vocabularies, TransE still falls from $0.939$ to $0.585$ while the tree holds at $1.000$.
+Across the $26$ matched cells, thirteen vocabularies on each of the two skeletons, a regression of Hits@1 on edges per relation (log scale), a cyclic indicator and their interaction gives a near-null main effect for edges per relation alone, $-0.0001$ per decade, against an interaction of $-0.349$ per decade, or $-0.267$ over the twelve cells with no forced relation repeat. The dose--response of Figure~\ref{fig:dose} therefore follows the interaction and not the main effect.
+\begin{table}[t]
+\centering
+\caption{Realization Hits@1 for TransE at matched edges-per-relation on a cyclic and an acyclic skeleton, five seeds each, at seven of the thirteen vocabularies. Matching the edge count takes $|V| = 2995$ on the tree against $1000$ on Apollonian. Seed standard deviations on the tree are at most $0.004$, and the Apollonian row's are the bands of Figure~\ref{fig:dose}.}
+\label{tab:acyclic}
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$|E|/|\relations|$ & 374 & 158 & 60 & 21 & 6.6 & 2.0 & 1.2 \\
+\midrule
+Apollonian ($\beta = 1995$) & 0.158 & 0.252 & 0.357 & 0.585 & 0.829 & 0.908 & 0.939 \\
+Tree ($\beta = 0$)          & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\subsection{Symmetric pairs as a confound}
+\label{sec:res-symlabel}
+
+Storing both directions of an edge under one label gives additive models a
+configuration they are known to handle poorly~\cite{wang2014knowledge,trouillon2016complex,kazemi2018simple,sun2019rotate},
+and the labeling pass of Section~\ref{sec:generation} emits such pairs wherever
+a relation is reused in both directions. Table~\ref{tab:symlabel} separates that
+configuration from the cycle structure. Each skeleton receives a fixed count of
+reverse-direction triples, $598$ on the tree and $1796$ on Apollonian, stored
+either under the forward direction's own label or under a second label drawn
+from the same vocabulary, and every entry is realization Hits@1 on those added
+triples alone. The two labelings hold $|V|$, $|E|$, $\beta$, $|\relations|$ and
+the added-triple count equal, so the second carries no shared-label pair
+anywhere in the cell.
+
+Under the second labeling TransE realizes the added triples at $1.000$ on the
+tree and $0.423$ on Apollonian, and TransH at $1.000$ and $0.594$, so the
+deficit follows the ordering of Figure~\ref{fig:heatmap} with the shared-label
+configuration absent by construction. Under the first labeling both models sit
+at or below $0.057$ on all seven families, including the acyclic tree, which
+reproduces the known limitation at $\beta = 0$ and locates it outside the cycle
+structure. RotatE, MuRE, DistMult and ComplEx stay at or above $0.830$ under
+both labelings. The deficit of Figure~\ref{fig:heatmap} therefore survives the
+removal of every shared-label pair.
+
+\begin{table}[tb]
+\centering
+\caption{\looseness=-1 Realization Hits@1 on the reverse-direction triples each
+cell adds, scored on those triples alone, with the two directions carrying
+separate labels and carrying one shared label. Each row is a family and each
+entry a mean over five seeds. The two labelings hold $|V|$, $|E|$, $\beta$,
+$|\relations|$ and the added-triple count equal.}
+\label{tab:symlabel}
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Separate labels} & \multicolumn{2}{c}{Shared label} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Family & TransE & TransH & TransE & TransH \\
+\midrule
+Tree ($\beta{=}0$) & 1.000 & 1.000 & 0.057 & 0.000 \\
+Series--parallel   & 0.982 & 0.997 & 0.001 & 0.000 \\
+Outerplanar        & 0.950 & 0.952 & 0.004 & 0.000 \\
+Bipartite          & 0.730 & 0.788 & 0.001 & 0.000 \\
+Grid               & 0.500 & 0.563 & 0.003 & 0.009 \\
+Flip-triangulation & 0.349 & 0.701 & 0.000 & 0.000 \\
+Apollonian         & 0.423 & 0.594 & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+\subsection{Generalization to held-out triples}
+\label{sec:res-holdout}
+
+
+
+The previous sections measure realization, whether a model can encode the graph it was shown. Link prediction scores triples it was not shown. We evaluate on the held-out triples the training set determines, where a triple and the evidence that determines it close a walk. Inverses and symmetry close a walk of length two, and composition closes a triangle. Link prediction on these triples therefore depends on the closed walks that constrain relation parameters. Since the generator injects only inverse pairs, each cell holds out one direction of an antiparallel pair, whose other direction stays in training and determines it, and every held-out Hits@1 below is measured on those triples alone.
+
+
+
+The second control of Section~\ref{sec:generation} closes the path from planarity to held-out Hits@1, and it moves $\beta$ on its own at the same time. The confound that ties density, degree and labeling to $\beta$ applies to the held-out comparison too, so we repeat it with everything but the cycle count held fixed: same edge count, same vocabulary sizes, only $\beta$ varying. No planar family can supply such graphs, because each family's topology ties $\beta$ to $|E|$, so we construct \emph{chorded rings} outside the class. Each chorded ring starts from a single cycle through all its vertices, which makes it connected with exactly one independent cycle, and adds chords between random vertex pairs, each of which raises $\beta$ by one, so adding $\beta - 1$ chords sets $\beta$ exactly. We build three, at $\beta = 1995$, $900$ and $300$, padding the cycle length so that all three have $|E| = 2994$: two graphs would give one contrast, three give an ordering. Padding moves the vertex count, from $1000$ at $\beta = 1995$ to $2095$ and $2695$, so the low-$\beta$ graphs rank against the larger candidate sets and the comparison is conservative. All three are non-planar, so the deficit they carry cannot be read off the planar class. Table~\ref{tab:betamatched} reports mean held-out Hits@1 at each $\beta$. TransE and TransH improve as $\beta$ falls, by $0.892$ and $0.627$ respectively, while the other four models move by at most $0.255$ and RotatE stays at or above $0.995$ throughout. TransE's gain arrives almost entirely between $\beta=1995$ and $\beta=900$, while TransH's is spread across both steps. The deficit of Figure~\ref{fig:dose} therefore survives held-out evaluation with edges per relation held fixed.
+% , on the triples whose recovery is the link-prediction task.
+
+\begin{table}[t]
+\centering
+\caption{Held-out Hits@1 on the three chorded rings ($\beta = 1995$, $900$ and $300$, at $|E| = 2994$ throughout), on the entailed held-out triples, $60$ per cell at $\beta = 1995$ and $900$ and $47$ at $\beta = 300$. Each entry is a mean over five seeds and over the ten background-vocabulary sizes each ring is run at, which match $|E|/|\relations|$ point for point across the three.}
+\label{tab:betamatched}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$\beta$ & TransE & TransH & RotatE & MuRE & DistMult & ComplEx \\
+\midrule
+1995 & 0.108 & 0.193 & 0.995 & 0.621 & 0.916 & 0.956 \\
+900  & 0.999 & 0.709 & 1.000 & 0.753 & 0.991 & 0.986 \\
+300  & 1.000 & 0.820 & 1.000 & 0.876 & 0.976 & 0.992 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Mechanism and Interventions}
+\label{sec:results}
+
+The observations of Section~\ref{sec:observations} order the models and the families, and leave open what inside a trained model produces that order. This section works from the same checkpoints, with no retraining. It derives the constraint a closed walk places on the relation vectors, measures how much of that constraint reaches a trained model, and then intervenes on the negative sampler and on the labeling.
+% Both are settled on the models already trained for
+% Section~\ref{sec:observations}, with no retraining.
+
+\subsection{Residuals, the premise rate, and the bound on Hits@1}
+\label{sec:res-residual}
+
+A translational model scores by $\scoreFunc_\Theta(h,r,t) = -\|\mathbf{h}+\mathbf{r}-\mathbf{t}\|$. The \emph{residual} of $e=\triple{h}{r}{t}$ is
+\begin{equation}
+\boldsymbol{\varepsilon}_e = \mathbf{h}+\mathbf{r}-\mathbf{t},
+\label{eq:residual}
+\end{equation}
+the vector the score penalizes. For any embedding of $\kg$ and any closed walk $W$,
+\begin{equation}
+\sum_{r\in\ell(W)}\mu_W(r)\,\mathbf{r}
+=
+\sum_{i=1}^{k}\sigma_i\boldsymbol{\varepsilon}_{e_i}.
+\label{eq:closure}
+\end{equation}
+Step $i$ contributes $\mathbf{v}_{i-1}+\sigma_i\mathbf{r}_{\ell(e_i)}-\mathbf{v}_i =\sigma_i\boldsymbol{\varepsilon}_{e_i}$, so the entity terms telescope around $W$ and grouping by label gives \eqref{eq:closure}.\footnote{The sum runs over traversal steps, so it covers repeated edges and non-simple walks.}
+
+The closure identity~\eqref{eq:closure} constrains exact realizations, where its right-hand side vanishes, and trained runs sit far from that case: across the seven base cells TransE's median $\|\boldsymbol{\varepsilon}_e\|$ runs between $0.18$ and $0.42$ of the \emph{entity scale}, the mean distance of an entity embedding from the entity centroid. A ranking loss optimizes fit over no whole walk, so the identity partitions the model class by the form of the relation map and leaves the ranking of a trained model open.
+
+Equation~\eqref{eq:closure} pins an individual $\mathbf{r}$ when $\mu_W$ is supported on that one relation. If $\kg$ stores both $\triple{a}{r}{b}$ and $\triple{b}{r}{a}$ under one label, a \emph{symmetric pair}, the walk $a\to b\to a$ has $\sigma=+1$ at both steps, so \eqref{eq:closure} reads
+\begin{equation}
+2\mathbf{r}=\boldsymbol{\varepsilon}_1+\boldsymbol{\varepsilon}_2,
+\qquad
+\|\mathbf{r}\|\leq\tfrac12(\|\boldsymbol{\varepsilon}_1\|
++\|\boldsymbol{\varepsilon}_2\|),
+\label{eq:sympair}
+\end{equation}
+and exact fit forces $\mathbf{r}=\mathbf{0}$, the known limit of additive translations on symmetric relations~\cite{wang2014knowledge,trouillon2016complex,kazemi2018simple,sun2019rotate}. Because the skeleton is a simple graph, both triples collapse to one edge, so a symmetric pair is a closed walk that is no cycle of the skeleton and constrains $\mathbf{r}$ at $\beta=0$. On the shared-label cells of Section~\ref{sec:res-symlabel} the affected relations carry $0.118$ of the entity scale on the tree for TransE and $0.0024$ for TransH, against $0.691$ and $0.574$ for the same cells' background relations, while the separate-label cells leave both within $0.004$ of their background. At $\mathbf{r}=\mathbf{0}$ the score reads $-\|\mathbf{h}-\mathbf{t}\|$, which the query's own head maximizes on every query, so the exact solution ranks at chance. The bound in \eqref{eq:sympair} places $\|\mathbf{r}\|$ at the residual scale short of that limit.
+
+The telescoping needs an entity map applied identically in both slots, so the identity covers any score $-g(\|P_r(\mathbf{h})-P_r(\mathbf{t})+\mathbf{r}\|)$ with $g$ increasing, provided the walk meets the same $P_r$ at every step. TransE meets this with $P_r=\mathrm{id}$, and a symmetric pair carries one relation and so one hyperplane normal, which is one $P_r$ across both of its steps, so the symmetric-pair identity~\eqref{eq:sympair} applies to TransH as well. Bilinear scores define no relation map of this form, so nothing telescopes~\cite{trouillon2016complex,kazemi2018simple}. RotatE's phase composition permits a solution at unit modulus, since $\theta = 2\pi/k$ solves a walk of length $k$, the length-$k$ form of the $\theta = \pi$ solution of the symmetric pair. MuRE's per-relation scaling composes around a walk to a diagonal affine map, which has a fixed point whenever the scale factors do not multiply to one, so the walk constrains the entity embeddings and leaves $\mathbf{r}$ free, and Section~\ref{sec:res-capacity} reports what the scaling is worth at an identical relation map.
+
+Cycle consistency concerns fit, and evaluation concerns the order a model puts candidates in. One further line of the same cancellation joins them, and it holds at any residual size. A single query meets one relation, so here $P_r$ need only be identical in the two entity slots. Let $\scoreFunc_\Theta(h,r,t) = -g(\|P_r(\mathbf{h})+\mathbf{r}-P_r(\mathbf{t})\|)$ with $g$ increasing, and let $\boldsymbol{\varepsilon}_e$ be the argument of that norm. For the tail query $(h,r,?)$ of $e=\triple{h}{r}{t}$, substituting $t=h$ cancels the projected entity terms, so the query's own head scores $-g(\|\mathbf{r}\|)$ against $-g(\|\boldsymbol{\varepsilon}_e\|)$ for the true tail, and
+\begin{equation}
+\scoreFunc_\Theta(h,r,t)-\scoreFunc_\Theta(h,r,h)
+    =
+g(\|\mathbf{r}\|)-g(\|\boldsymbol{\varepsilon}_e\|).
+\label{eq:selfmargin}
+\end{equation}
+
+\begin{quote}\small
+\noindent\textbf{Example.} Take TransE, where $g(x) = x$ and
+$P_r = \mathrm{id}$, at $d = 2$ with illustrative embeddings, not fitted
+values. Let $\mathbf{h} = (0,0)$ and $\mathbf{t} = (4,3)$, so the head and
+tail sit $5$ apart. With $\mathbf{r} = (1.2,0.9)$ the residual is
+$\boldsymbol{\varepsilon}_e = \mathbf{h}+\mathbf{r}-\mathbf{t} =
+(-2.8,-2.1)$, giving $\|\mathbf{r}\| = 1.5$ and
+$\|\boldsymbol{\varepsilon}_e\| = 3.5$. The true tail then scores
+$\scoreFunc_\Theta(h,r,t) = -3.5$ and the query's own head scores
+$\scoreFunc_\Theta(h,r,h) = -1.5$, so the head ranks first and
+$\operatorname{rank}(t) \ge 2$. Lengthening the relation vector to
+$\mathbf{r} = (3.2,2.4)$ gives $\|\mathbf{r}\| = 4.0$ against
+$\|\boldsymbol{\varepsilon}_e\| = 1.0$, and the true tail ranks first. Both
+relation vectors run along the head--tail separation, so the two norms sum to
+$5$ and the ranking turns on whether $\mathbf{r}$ covers more than half of it.
+\end{quote}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=0.60cm,y=0.60cm,>={Stealth[length=4.5pt]},font=\footnotesize]
+\begin{scope}
+  \coordinate (h) at (0,0); \coordinate (t) at (3.4,2.0); \coordinate (hr) at (0.7,1.5);
+  \draw[very thin,gray!40] (h) -- (t);
+  \draw[->,thick] (h) -- (hr);
+  \node[left=1pt] at (0.35,0.75) {$\mathbf{r}$};
+  \draw[->,thick,dashed] (hr) -- (t);
+  \node[above=1pt] at (2.05,1.75) {$\boldsymbol{\varepsilon}_e$};
+  \fill (h) circle (1.7pt); \node[below left=-2pt] at (h) {$\mathbf{h}$};
+  \fill (t) circle (1.7pt); \node[right=1pt] at (t) {$\mathbf{t}$};
+  \draw[fill=white,thick] (hr) circle (1.7pt);
+  \node[above left=-2pt] at (hr) {$\mathbf{h}{+}\mathbf{r}$};
+  \node at (1.7,-1.3) {(a) $\|\mathbf{r}\| < \|\boldsymbol{\varepsilon}_e\|$};
+\end{scope}
+\begin{scope}[xshift=4.5cm]
+  \coordinate (h) at (0,0); \coordinate (t) at (3.4,2.0); \coordinate (hr) at (2.9,2.6);
+  \draw[very thin,gray!40] (h) -- (t);
+  \draw[->,thick] (h) -- (hr);
+  \node[above left=-1pt] at (1.45,1.3) {$\mathbf{r}$};
+  \draw[->,thick,dashed] (hr) -- (t);
+  \node[right=1pt] at (3.15,2.3) {$\boldsymbol{\varepsilon}_e$};
+  \fill (h) circle (1.7pt); \node[below left=-2pt] at (h) {$\mathbf{h}$};
+  \fill (t) circle (1.7pt); \node[below right=-2pt] at (t) {$\mathbf{t}$};
+  \draw[fill=white,thick] (hr) circle (1.7pt);
+  \node[above=2pt] at (hr) {$\mathbf{h}{+}\mathbf{r}$};
+  \node at (1.7,-1.3) {(b) $\|\mathbf{r}\| > \|\boldsymbol{\varepsilon}_e\|$};
+\end{scope}
+\end{tikzpicture}
+\caption{\looseness=-1 The comparison of~\eqref{eq:selfmargin} for a tail query $(h,r,?)$ under a translational model, drawn schematically. The score is a distance to $\mathbf{h}+\mathbf{r}$, which sits $\|\mathbf{r}\|$ from the query's own head and $\|\boldsymbol{\varepsilon}_e\|$ from the true tail. In (a) the relation vector is the shorter of the two, so the head takes rank one and the true tail follows it; in (b) the true tail takes rank one. Cyclic structure acts on this comparison by shortening $\mathbf{r}$, which moves a query from (b) to (a).}
+\label{fig:selfgeom}
+\end{figure}
+
+
+Since $g$ increases, the head outranks the true tail exactly when $\|\mathbf{r}\|<\|\boldsymbol{\varepsilon}_e\|$. Counting the queries where the head survives filtered evaluation and that inequality holds gives a fraction $P_{\mathrm{self}}$, the \emph{premise rate}, and
+\begin{equation}
+\mathrm{Hits}@1\;\leq\;1-P_{\mathrm{self}}.
+\label{eq:selfbound}
+\end{equation}
+Equation~\eqref{eq:sympair} pins $\|\mathbf{r}\|$ to the residual scale only where one label repeats, and leaves the premise's left side without a bound on walks carrying more than one label. One relation closes a directed cycle on Outerplanar and one on Apollonian, and none does on the other five cells, so the deficit of Figure~\ref{fig:heatmap} runs on cycles carrying several distinct relations, which Section~\ref{sec:res-dial} intervenes on directly.
+
+Both translational models take this form as trained, TransE at $g(x)=x$ with $P_r=\mathrm{id}$ and TransH at $g(x)=x^2$ with one projection in both slots (Table~\ref{tab:scoring_function}). The other four geometries carry no $P_r$ of this form, so for them we compare $\|T_r(\mathbf{h})-\mathbf{h}\|$ against $\|T_r(\mathbf{h})-\mathbf{t}\|$, where $T_r$ is the model's own relation map applied to the head: $\mathbf{h}+\mathbf{r}$ for an additive map, $\mathbf{h}\circ\mathbf{r}$ for RotatE and $\mathbf{S}_r\mathbf{h}+\mathbf{r}$ for MuRE. MuRE's entity biases differ across the two candidates and place its score outside \eqref{eq:selfmargin} in any case. The premise rate is measurable on any checkpoint in one pass, with no held-out split.
+
+Table~\ref{tab:slack} reports the premise rate $P_{\mathrm{self}}$ on the base cell of each of the seven families, the fraction of queries on which $\|\mathbf{r}\| < \|\boldsymbol{\varepsilon}_e\|$. For TransE it rises from $0.005$ on the tree to $0.679$ on Apollonian and for TransH to $0.831$, so the ordering of Figure~\ref{fig:heatmap} appears inside the criterion's own inequality, while RotatE and MuRE, scored under their own relation map, stay below $0.10$ everywhere. Substituting RotatE's embeddings into the additive comparison raises its rate to $0.375$--$0.638$, which would cap its Hits@1 at $0.625$ or below, while RotatE's lowest realization across the seven families is $0.853$. The comparison in~\eqref{eq:selfmargin} is therefore specific to the additive relation map.
+%perhaps also add for other model
+
+The bound holds for both covered models on every family and binds nearly tightly: the largest headroom, $(1-P_{\mathrm{self}}) - \mathrm{Hits}@1$, is $0.071$, for TransH on Flip-triangulation, against TransE's largest of $0.040$, on Bipartite. MuRE with its relation scaling $\mathbf{S}_r$ frozen to ones, which gives it TransE's relation map exactly (Section~\ref{sec:res-capacity}), exceeds its cap by $0.103$ on the grid and $0.065$ on Flip-triangulation, while every covered run stays under its own. On the shared-label cells of Section~\ref{sec:res-symlabel} the bound binds exactly: TransH's premise rate there equals the share of shared-label triples to three decimals at both doses, $0.089$ and $0.461$, and its Hits@1 equals $1-P_{\mathrm{self}}$ with no headroom at either.
+
+\begin{table}[tb]
+\centering
+\caption{\looseness=-1 Premise rate $P_{\mathrm{self}}$ on the base cell of each family, mean over five seeds. TransE and TransH are covered by~\eqref{eq:selfmargin}; RotatE and MuRE are scored under their own relation map, which it does not cover; DistMult and ComplEx are absent because a bilinear score defines no relation map of this form. The bound~\eqref{eq:selfbound} caps Hits@1 at $1-P_{\mathrm{self}}$, so the unused headroom $(1-P_{\mathrm{self}}) - \mathrm{Hits}@1$ is read against Figure~\ref{fig:heatmap}.}
+\label{tab:slack}
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Family & TransE & TransH & RotatE & MuRE \\
+\midrule
+Tree ($\beta{=}0$) & 0.005 & 0.003 & 0.000 & 0.000 \\
+Series--parallel   & 0.005 & 0.042 & 0.000 & 0.000 \\
+Outerplanar        & 0.275 & 0.489 & 0.025 & 0.002 \\
+Bipartite          & 0.398 & 0.441 & 0.019 & 0.000 \\
+Grid               & 0.549 & 0.627 & 0.005 & 0.000 \\
+Flip-triangulation & 0.735 & 0.773 & 0.059 & 0.002 \\
+Apollonian         & 0.679 & 0.831 & 0.099 & 0.008 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+
+\subsection{Distinct relations per cycle}
+\label{sec:res-dial}
+
+\begin{figure}[tb]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.55cm,y=0.55cm,font=\footnotesize,
+  nd/.style={circle,fill=black,inner sep=0pt,minimum size=2.8pt},
+  sd/.style={circle,draw=black!70,fill=white,inner sep=0pt,minimum size=2.8pt},
+  re/.style={line width=1.1pt}]
+\definecolor{relA}{RGB}{31,90,160}
+\definecolor{relB}{RGB}{201,110,20}
+\definecolor{relC}{RGB}{20,130,115}
+\definecolor{relD}{RGB}{150,50,145}
+\definecolor{relE}{RGB}{175,45,45}
+\definecolor{relF}{RGB}{110,120,30}
+
+\begin{scope}
+ \coordinate (u) at (1.5,2.6); \coordinate (v) at (0,0); \coordinate (w) at (3,0);
+ \draw[re,relA] (u)--(v); \draw[re,relB] (v)--(w); \draw[re,relC] (w)--(u);
+ \node[nd] at (u) {}; \node[nd] at (v) {}; \node[nd] at (w) {};
+ \node at (1.5,-1.15) {(a) base, $q(C)=3$};
+\end{scope}
+
+\begin{scope}[xshift=4.3cm]
+ \coordinate (u) at (1.5,2.6); \coordinate (v) at (0,0); \coordinate (w) at (3,0);
+ \coordinate (m1) at (0.75,1.3); \coordinate (m2) at (1.5,0); \coordinate (m3) at (2.25,1.3);
+ \draw[re,relA] (u)--(m1); \draw[re,relD] (m1)--(v);
+ \draw[re,relB] (v)--(m2); \draw[re,relE] (m2)--(w);
+ \draw[re,relC] (w)--(m3); \draw[re,relF] (m3)--(u);
+ \node[nd] at (u) {}; \node[nd] at (v) {}; \node[nd] at (w) {};
+ \node[sd] at (m1) {}; \node[sd] at (m2) {}; \node[sd] at (m3) {};
+ \node at (1.5,-1.15) {(b) diverse, $q(C)=6$};
+\end{scope}
+
+\begin{scope}[xshift=8.6cm]
+ \coordinate (u) at (1.5,2.6); \coordinate (v) at (0,0); \coordinate (w) at (3,0);
+ \coordinate (m1) at (0.75,1.3); \coordinate (m2) at (1.5,0); \coordinate (m3) at (2.25,1.3);
+ \draw[re,relA] (u)--(m1); \draw[re,relB] (m1)--(v);
+ \draw[re,relB] (v)--(m2); \draw[re,relC] (m2)--(w);
+ \draw[re,relC] (w)--(m3); \draw[re,relA] (m3)--(u);
+ \node[nd] at (u) {}; \node[nd] at (v) {}; \node[nd] at (w) {};
+ \node[sd] at (m1) {}; \node[sd] at (m2) {}; \node[sd] at (m3) {};
+ \node at (1.5,-1.15) {(c) reuse, $q(C)=3$};
+\end{scope}
+\end{tikzpicture}}
+\caption{\looseness=-1 The two labelings of one subdivided cycle, drawn at $k=1$ and one colour per relation; Section~\ref{sec:res-dial} runs the intervention at $k=3$. Filled dots are the original entities and open dots the entities subdivision introduces. Panels (b) and (c) share $|V|$, $|E|$, $\beta$ and cycle length and differ in $q(C)$, the number of distinct relations the cycle carries: the diverse labeling draws a fresh relation for every new edge, while the reuse labeling redraws from the relations already on the cycle.}
+\label{fig:dial}
+\end{figure}
+
+
+The symmetric-pair identity~\eqref{eq:sympair} pins $\|\mathbf{r}\|$ only on a walk that repeats one label, and a cycle carrying several labels leaves it free. Subdividing an edge separates the two quantities that case confounds: every cycle through that edge grows longer and picks up new edges to label, while the cycle count stays where it was. We subdivide each edge of the Apollonian and Outerplanar cells $k$ times and label the new edges two ways. The \emph{diverse} labeling draws fresh background relations for them, and the \emph{reuse} labeling redraws from the relations the cell already carries. At $k=3$ the two labelings share $|V|$, $|E|$, $\beta$ and mean cycle length over a \emph{near-minimal cycle basis}, a basis assembled greedily from the shortest cycle through each edge, and differ in $q(C)$, the number of distinct relations on a cycle (Table~\ref{tab:dial}). The diverse labeling instantiates one relation more than the reuse labeling, $31$ against $30$, so the reuse index $\beta/|\relations|$ differs between the two cells by $3\%$. The diverse cell also carries the base Apollonian cell's reuse index exactly, $\beta = 1995$ over $|\relations| = 31$ in both, and realizes $0.989$ Hits@1 against that cell's $0.303$ (Figure~\ref{fig:heatmap}). A single load scalar therefore takes one value at both ends of a spread of $0.686$, and $q(C)$ separates them.
+
+Table~\ref{tab:dial} reports the median relation norm, the median residual, the premise rate and realization Hits@1 under each labeling, with the norms in entity-scale units and each entry a mean over five training seeds. For TransE on Apollonian the residuals sit within $9\%$ of each other while the relation norms are a factor of $2.5$ apart, so $91\%$ of the gap in $\|\mathbf{r}\|/\|\boldsymbol{\varepsilon}_e\|$ comes from the relation vectors rather than the fit around them, and $85\%$ for TransE on Outerplanar. Concentrating a cycle's constraint on fewer relation vectors therefore shortens them, at a fixed cycle count, a fixed cycle length and a fixed edge set.
+
+The premise rate and Hits@1 follow that shortening. Between the two labelings on Apollonian TransE's $P_{\mathrm{self}}$ rises by $0.881$ while its Hits@1 falls by $0.879$, and across the four model--cell pairs the two magnitudes agree to within $0.015$. The bound~\eqref{eq:selfbound} therefore holds through an intervention on the graph and not only across the families of Section~\ref{sec:res-residual}. Along the vocabulary sweep of Section~\ref{sec:res-dose} TransE's median $\|\mathbf{r}\|$ per triple falls at every step of the reuse index on all four families while the median residual rises, so that sweep fixes the direction and the two labelings separate it from the vocabulary size and the relation frequencies that move with it.
+
+The other four geometries divide as they do elsewhere. Between the two labelings at $k=3$, DistMult loses $0.335$ Hits@1 on Apollonian and $0.374$ on Outerplanar and MuRE $0.189$ and $0.078$, while ComplEx and RotatE move by at most $0.013$. DistMult moves with the exposed models although the closure identity~\eqref{eq:closure} covers no bilinear score, and ComplEx, which extends the same product to $\mathbb{C}^d$, holds.
+
+Three qualifications apply. TransH's seed standard deviation on the diverse cells runs from $\pm0.045$ to $\pm0.102$ in Hits@1, an order of magnitude above the other five models, so its gap carries that spread. TransH's Apollonian reuse cell leaves a median residual of $0.244$ against $0.109$--$0.186$ on the other reuse cells, and its gap decomposes correspondingly less from $\|\mathbf{r}\|$. Subdividing also multiplies the entity count tenfold on Apollonian, which enlarges the candidate set every ranking runs against. The two labelings share that entity count at each $k$, so the comparison between them is unaffected, and we do not read the trend across $k$.
+
+\begin{table}[tb]
+\centering
+\caption{\looseness=-1 Median relation norm, median residual, premise rate and realization Hits@1 under the two labelings of the same subdivided skeleton, at $k=3$ and mean over five training seeds. Norms are in entity-scale units. Each pair of rows shares $|V|$, $|E|$, $\beta$ and cycle length and differs in $q(C)$. The largest seed standard deviation in Hits@1 is $0.102$, for TransH on Apollonian.}
+\label{tab:dial}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Model & Labeling & $q(C)$ & $\|\mathbf{r}\|$ & $\|\boldsymbol{\varepsilon}_e\|$ & $P_{\mathrm{self}}$ & Hits@1 \\
+\midrule
+\multicolumn{7}{@{}l}{Apollonian ($|V| = 9982$, $|E| = 11976$, $\beta = 1995$, $|C| = 12.00$)} \\
+TransE & diverse & 9.82 & 0.325 & 0.170 & 0.009 & 0.989 \\
+       & reuse   & 2.90 & 0.130 & 0.186 & 0.890 & 0.110 \\
+TransH & diverse & 9.82 & 0.173 & 0.086 & 0.118 & 0.868 \\
+       & reuse   & 2.90 & 0.080 & 0.244 & 0.998 & 0.002 \\
+\addlinespace
+\multicolumn{7}{@{}l}{Outerplanar ($|V| = 5485$, $|E| = 5980$, $\beta = 496$, $|C| = 16.05$)} \\
+TransE & diverse & 6.70 & 0.366 & 0.137 & 0.006 & 0.989 \\
+       & reuse   & 2.99 & 0.167 & 0.158 & 0.454 & 0.544 \\
+TransH & diverse & 6.70 & 0.276 & 0.087 & 0.080 & 0.914 \\
+       & reuse   & 2.99 & 0.072 & 0.109 & 0.780 & 0.218 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+\subsection{The self-candidate rate}
+\label{sec:res-rankone}
+
+% Lemma~\ref{lem:selfcand} names the wrong candidate that wins, the query's own head.
+Figure~\ref{fig:selfcand} reports the self-candidate rate $S$, the fraction of triples for which the top-ranked wrong candidate is the head entity of the query itself, on the base cells of the tree, Apollonian, the grid and Flip-triangulation and on WN18RR. $P_{\mathrm{self}}$ is the norm inequality of~\eqref{eq:selfmargin} and carries the bound~\eqref{eq:selfbound}, while $S$ counts where the query's own entity wins among the wrong candidates and caps nothing: a model that ranks every true tail first still has some wrong candidate at the top, which is why $S$ reaches $0.597$ on the acyclic tree, where TransE realizes $0.994$. On the three cyclic families of Figure~\ref{fig:selfcand}, the query's own entity takes that position in $0.83$--$0.93$ of TransE queries. The corresponding rates are $0.74$--$0.89$ for TransH, $0.32$--$0.36$ for RotatE, at most $0.08$ for MuRE and at most $0.01$ for DistMult and ComplEx. The true answer is usually displaced by a single position, landing exactly at rank two on $0.34$--$0.42$ of TransE queries against $0.005$ on the tree.
+
+% \paragraph{The self-candidate rate on held-out triples}
+Equation~\eqref{eq:selfmargin} compares the relation vector's norm with the query's own residual, and a trained model supplies both for any triple, so the self-candidate naturally applies to held-out triples. The closure identity~\eqref{eq:closure} constrains a held-out triple only when a path of training triples connects its head to its tail, so the triple and that path close a walk. On $230$ holdout triples per family, drawn from the top and bottom terciles of edge participation in a cycle basis, the rate across the seven families is $0.77$--$0.98$ for TransE, $0.70$--$0.99$ for TransH, $0.12$--$0.44$ for RotatE, below $0.08$ for MuRE and below $0.01$ for DistMult and ComplEx, so $S$ separates the embedding models the same way outside the realization protocol.
+
+The self-candidate rate $S$ stays high outside the synthetic planar graphs as well. On WN18RR's held-out split the query entity is the top-ranked wrong candidate on $0.80$ of TransE queries, $0.95$ for TransH, $0.34$ for RotatE, $0.04$ for MuRE and at most $0.011$ for the bilinear scores, and the ordering survives a switch to KvsAll, which scores every positive against all candidates (TransE $0.64$, TransH $0.47$, RotatE $0.10$).
+%\footnote{Four seeds for TransE under KvsAll, five elsewhere.}
+WN18RR holds $9$ reflexive triples, none sharing an $(h,r)$ or $(r,t)$ pair with a test triple, so the self-candidate survives filtering on all $3{,}134$ test triples.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{fig_f4_selfcand_bars_combined.pdf}
+\caption{\looseness=-1 The self-candidate rate $S$ on the base cells of the tree, Apollonian, the grid and Flip-triangulation, and on WN18RR. Mean over five seeds, with $\pm1$ standard deviation shown for the synthetic graphs. The tree is the acyclic control: $S$ is $0.597$ there for TransE, which realizes that cell at $0.994$ Hits@1, so a high $S$ on its own does not mark a failure.}
+% WN18RR carries no structural control.}
+\label{fig:selfcand}
+\end{figure}
+
+
+
+\subsection{Intervening on the negative sampler}
+\label{sec:res-negsample}
+
+%Equation~\eqref{eq:selfmargin} implies an intervention on the negative sampler
+If the query's own entity displaces the true answer, presenting that entity as a negative sample during training should matter.
+%Uniform sampling draws it only by chance,
+So we reserve one negative slot per positive for the query's own entity, draw the rest uniformly, and compare the outcome against uniform sampling.
+%on Apollonian, the grid and Flip-triangulation.
+Table~\ref{tab:negsample} reports the change in realization Hits@1, $\Delta$, from the negative sampling intervention on each family. TransE gains most on the cycle-rich families, $+0.487$ on Flip-triangulation against $+0.005$ on the tree and $-0.018$ on Series--parallel, and TransH follows the same shape. The gain does not track $\beta$ point for point, inverting between the grid and Bipartite at $961$ and $997$ cycles. No other model gains more than $0.096$, and losses appear on six of the seven rows, largest on the two triangulated families, where the reserved slot displaces a uniform negative that was doing useful work for a model with no self-candidate failure. TransE's $-0.018$ on Series--parallel is the one loss that account does not reach, on a family where the intervention has almost nothing to repair.
+% Within each translational geometry, the gain follows the self-candidate rate of Section~\ref{sec:res-rankone} across the seven planar families, at $r=+0.94$ for TransE and $r=+0.78$ for TransH.
+
+The Hits@1 gain of translational models from the intervention is confined to the step ~\eqref{eq:selfmargin} describes, the order in which the model puts the candidates it retrieves. On Apollonian TransE's Hits@10 does not move, at $0.959$ under both samplers, while its Hits@1 rises by $0.405$, and on the grid and Flip-triangulation Hits@10 moves by at most $0.002$. The true answer was therefore already retrieved before the fix, and the intervention moves it past the self-candidate within that same set. On the tree, which has no cycles for this mechanism to depend on, no model moves by more than $0.005$.
+% Across the TransE and TransH runs, the gain is negatively associated with baseline Hits@1 ($r = -0.856$).
+
+Excluding the query's own entity from the candidate set during evaluation, with training unchanged, bounds the extent to which that entity accounts for the deficit. Under uniform negatives TransE then rises from $0.303$ to $0.624$ on Apollonian, $0.443$ to $0.812$ on the grid and $0.252$ to $0.654$ on Flip-triangulation, and TransH from $0.150$, $0.325$ and $0.156$ to $0.476$, $0.727$ and $0.476$, while ComplEx moves by under $0.001$ on all three. A gap of $0.16$ to $0.27$ against ComplEx's $0.874$--$0.972$ survives the removal, so the self-candidate carries most of the deficit and a residual gap has another source. The intervention repairs that self-candidate failure, and leaves the representational constraint of~\eqref{eq:closure} in place.
+% The intervention is therefore worth making where the diagnostic says so: measure the self-candidate rate $S$ first, and reserve the slot where it is high. Filling a fifty-first slot with one more uniform negative moves no model by more than $0.004$, so the gain comes from which entity fills the slot and not from how many negatives the sampler draws.
+% \begin{table}[tb]
+% \centering
+% \caption{ Realization Hits@1 under uniform negatives (\emph{u}) and with one slot reserved for the self-candidate (\emph{s}), and the seed-paired difference $\Delta$ between them. Mean over Apollonian, the grid and Flip-triangulation and over five seeds.}
+% \label{tab:negsample}
+% \setlength{\tabcolsep}{4pt}
+% \resizebox{\columnwidth}{!}{%
+% \begin{tabular}{@{}lcccccc@{}}
+% \toprule
+% Negatives & TransE & TransH & RotatE & MuRE & DistMult & ComplEx \\
+% \midrule
+% uniform (\emph{u})  & $0.339$ & $0.213$ & $0.915$ & $0.988$ & $0.915$ & $0.913$ \\
+% reserved (\emph{s}) & $0.756$ & $0.579$ & $0.976$ & $0.989$ & $0.899$ & $0.892$ \\
+% $\Delta$            & $+0.417$ & $+0.366$ & $+0.061$ & $+0.000$ & $-0.015$ & $-0.021$ \\
+% \bottomrule
+% \end{tabular}}
+% \end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Change in realization Hits@1, $\Delta$, when one of the fifty negative slots is filled with the query's own entity instead of a uniformly drawn one. Baselines are the Hits@1 of Figure~\ref{fig:heatmap}. Each sampler is trained separately, the difference is taken per seed, and each entry is the mean over five seeds.}
+% Each arm is trained under its own sampler and the difference is taken per seed before rounding; mean over five seeds, largest seed standard deviation $0.080$ (TransH, Bipartite). Families are ordered by cycle count as in Table~\ref{tab:families}. The uniform arm is this intervention's own paired control and reproduces the corresponding entry of Figure~\ref{fig:heatmap} to within seed noise, a mean absolute difference of $0.005$ over the $48$ model--family pairs and at most $0.054$, so these changes apply to the levels shown there
+% .}
+\label{tab:negsample}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.92}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Family & TransE & TransH & RotatE & MuRE & DistMult & ComplEx \\
+\midrule
+Tree ($\beta{=}0$)     & $+0.005$ & $+0.002$ & $+0.001$ & $+0.000$ & $+0.001$ & $-0.002$ \\
+Series--parallel       & $-0.018$ & $+0.028$ & $+0.000$ & $+0.000$ & $-0.000$ & $+0.000$ \\
+Outerplanar            & $+0.135$ & $+0.260$ & $+0.028$ & $+0.001$ & $-0.008$ & $-0.008$ \\
+Bipartite              & $+0.202$ & $+0.235$ & $+0.014$ & $-0.000$ & $+0.006$ & $+0.004$ \\
+Grid                   & $+0.359$ & $+0.383$ & $+0.006$ & $-0.000$ & $-0.001$ & $-0.001$ \\
+Flip-triangulation     & $+0.487$ & $+0.346$ & $+0.080$ & $-0.000$ & $-0.026$ & $-0.022$ \\
+Apollonian             & $+0.405$ & $+0.369$ & $+0.096$ & $+0.002$ & $-0.019$ & $-0.039$ \\
+% \midrule
+% HubStar (non-planar)   & $+0.108$ & $+0.139$ & $+0.023$ & $+0.002$ & $-0.006$ & $-0.014$ \\
+\bottomrule
+\end{tabular}}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+\subsection{Capacity, coverage, and parameterization}
+\label{sec:res-capacity}
+
+% Two explanations of the deficit sit outside the relation map,
+To evaluate whether the capacity a model is given and the share of the candidate set it is trained against affect its performance under cyclic constraints, we evaluate the performance of different KGE models on families across embedding dimensions and two scoring techniques: Negative Sampling and KvsAll.
+%, which scores every positive
+%against the full candidate set.
+
+Embedding dimension gives the translational models nothing. Over a sixteen-fold sweep of $d \in \{32, 64,128,256,512\}$ TransE falls from $0.303$ to $0.193$ Hits@1 on Apollonian under sampled negatives, while RotatE, MuRE and ComplEx all end between $0.961$ and $0.988$. Under KvsAll TransE is nearly flat over the same range, $0.659$ at $d = 32$ to $0.640$ at $d = 512$. Training longer changes as little: doubling the budget to $600$ epochs moves TransE's Apollonian Hits@1 by at most $0.021$ at any dimension under either protocol. Both curves flatten early and well below full realization, at $0.640$--$0.659$ under KvsAll and lower still under sampled negatives, against ComplEx's $0.988$ and $1.000$, so the deficit is where training converges at every dimension and both budgets we ran.
+
+Candidate coverage does move Hits@1. We ran both protocols on the base cells of Apollonian, the grid and Flip-triangulation. On Apollonian, the densest of the three, KvsAll raises TransE from $0.303$ to $0.659$ Hits@1 against ComplEx's $1.000$, so full coverage changes the size of the deficit and leaves it in place, and RotatE, MuRE and ComplEx end at $0.969$--$1.000$ across the three. Both protocols order the six geometries the same way, and the self-candidate rate stays high under KvsAll on WN18RR (Section~\ref{sec:res-rankone}), so full coverage raises Hits@1 while the same mechanism keeps operating. It also costs a scoring pass over every entity per positive, which the reserved slot of Section~\ref{sec:res-negsample} matches for TransE at fifty negatives (Table~\ref{tab:negsample}).
+
+
+To isolate the effect of relation scaling factor $\mathbf{S}_r$ that separates MuRE from TransE, along with its per-entity bias terms, we freeze $\mathbf{S}_r$ to ones. Although this aligns MuRE's relation map exactly with TransE's and costs it $0.10$--$0.29$ Hits@1, the frozen model still realizes $0.681$, $0.898$ and $0.800$ on the same three families against TransE's $0.303$, $0.443$ and $0.252$.
+This demonstrates that MuRE's two per-entity biases $b_h$ and $b_t$, and not its relation scaling, account for more than half of the gap to TransE. The recovery is driven by a lower premise rate ($0.204$--$0.299$) and by the direct effect of those biases on the score difference~\eqref{eq:selfmargin}, which enables the model to exceed its cap of $1-P_{\mathrm{self}}$ without violating the closure identity~\eqref{eq:closure}.
+
+
+
+\subsection{Planar road networks}
+\label{sec:res-roads}
+\begin{table}[t]
+\centering
+\caption{\looseness=-1 Realization performance on the drive networks of Berlin, Paris and Rome, mean over five seeds. Berlin holds $8{,}848$ entities on $12{,}846$ skeleton edges and $22{,}407$ triples, Paris $6{,}162$ on $9{,}409$ and $11{,}527$, and Rome $20{,}206$ on $28{,}405$ and $40{,}153$, at average degrees $2.90$, $3.05$ and $2.81$ and vocabularies of $30$, $30$ and $47$ relations. Bold marks the best model per city and metric. Seed standard deviations in Hits@1 reach $0.046$ for RotatE on Berlin and stay at or below $0.016$ elsewhere.}
+\label{tab:cities}
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{0.92}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccccccccccc@{}}
+\toprule
+& \multicolumn{4}{c}{Berlin} & & \multicolumn{4}{c}{Paris} & & \multicolumn{4}{c}{Rome} \\
+\cmidrule(lr){2-5}\cmidrule(lr){7-10}\cmidrule(lr){12-15}
+Model & MRR & H@1 & H@3 & H@10 & & MRR & H@1 & H@3 & H@10 & & MRR & H@1 & H@3 & H@10 \\
+\midrule
+TransE   & 0.390 & 0.003 & 0.747 & 0.990 & & 0.386 & 0.024 & 0.708 & 0.994 & & 0.351 & 0.004 & 0.632 & 0.963 \\
+TransH   & 0.300 & 0.005 & 0.505 & 0.837 & & 0.347 & 0.010 & 0.623 & 0.920 & & 0.313 & 0.005 & 0.544 & 0.847 \\
+RotatE   & 0.958 & 0.924 & 0.992 & 0.999 & & \textbf{0.987} & \textbf{0.977} & 0.997 & \textbf{1.000} & & \textbf{0.950} & \textbf{0.910} & 0.989 & 0.997 \\
+MuRE     & \textbf{0.966} & \textbf{0.934} & \textbf{0.999} & \textbf{1.000} & & 0.880 & 0.767 & \textbf{0.999} & \textbf{1.000} & & 0.907 & 0.822 & \textbf{0.997} & \textbf{0.999} \\
+DistMult & 0.940 & 0.894 & 0.986 & 0.997 & & 0.845 & 0.715 & 0.986 & 0.997 & & 0.848 & 0.742 & 0.955 & 0.993 \\
+ComplEx  & 0.955 & 0.923 & 0.986 & 0.997 & & 0.963 & 0.937 & 0.988 & 0.997 & & 0.890 & 0.823 & 0.952 & 0.990 \\
+\bottomrule
+\end{tabular}}
+\renewcommand{\arraystretch}{1}
+\end{table}
+Road networks carry both routes to the failure at once. Many cycles run over a vocabulary of a few dozen relations, and a large share of the segments is stored in both directions under one relation name, which is the symmetric pair of~\eqref{eq:sympair}. Neither property is designed in and the two arrive together, so the aggregate city numbers cannot say which route operates. For each city we take the OpenStreetMap drive network~\cite{haklay2008openstreetmap}, retain its largest connected component, and planarize it by removing crossings, overpasses, tunnels and layered segments. Intersections become entities and road segments become triples, with relations drawn from road type, roundabout membership and one-way direction. The three networks hold $6{,}162$ to $20{,}206$ entities on $30$ to $47$ relations (Table~\ref{tab:cities}), and two-way segments leave $84.7\%$ of Berlin's triples, $57.7\%$ of Rome's and $36.1\%$ of Paris's in a same-label reverse pair.
+
+
+Table~\ref{tab:cities} reports realization MRR and Hits@$K$ for the six models on the three cities. RotatE, MuRE, DistMult and ComplEx realize these graphs at $0.715$ Hits@1 or above, while TransE and TransH reach Hits@10 of at least $0.837$ at Hits@1 of at most $0.024$, so both retrieve the true answer and then rank it below something else. The self-candidate rate $S$ names what that something is, running at $0.98$ or above for both translational models on all three cities, against at most $0.265$ for the strongest of the other four models.
+
+Restricting the evaluation to the triples with no same-label reverse separates the two routes on the cities themselves, with the filter index still built from the whole graph and no model retrained. That slice holds $63.9\%$ of Paris, $42.3\%$ of Rome and $15.3\%$ of Berlin, and it carries no symmetric pair, so the identity~\eqref{eq:sympair} pins no relation vector on it. TransE realizes $0.037$, $0.007$ and $0.018$ Hits@1 there against $0.024$, $0.004$ and $0.003$ on the whole graph, TransH $0.012$, $0.004$ and $0.014$ against $0.010$, $0.005$ and $0.005$, and the premise rate stays between $0.958$ and $0.996$ for both. Deleting every symmetric pair from the evaluation therefore leaves the translational collapse where it was, and the cycles carry it. The slice moves the other four models. MuRE falls from $0.997$ to $0.637$ Hits@1 on Paris and DistMult from $0.977$ to $0.567$, with the same pattern on Berlin and Rome, while RotatE and ComplEx stay at or above $0.89$ on all three. The symmetric triples were the easier half for those two models, and the aggregate row of Table~\ref{tab:cities} carries that. TransE's distance to the strongest model on each city stays at $0.91$ or above under both readings. The road result therefore rests on the cycle controls of Sections~\ref{sec:res-frequency} and~\ref{sec:res-holdout}, which is the half of the account the slice leaves standing.
+
+Reserving one of the fifty negative slots for the query's own entity, the intervention of Section~\ref{sec:res-negsample}, raises TransE's Hits@1 from $0.026$ to $0.221$ on Paris, $0.004$ to $0.171$ on Rome and $0.004$ to $0.156$ on Berlin, and TransH's from $0.010$ to $0.296$ on Paris against gains of $0.020$ and $0.026$ on the other two, while ComplEx moves by $-0.014$ to $-0.054$. Each sampler is trained separately and each figure is a mean over five seeds. The gain is largest on Paris, the city with the smallest symmetric share, which is the ordering the cyclic route predicts and the reverse of the one the symmetric route predicts. Two things separate this from the synthetic result. The recovery is partial, leaving TransE between $0.156$ and $0.221$ against $0.72$--$0.98$ for the other four models, where on Flip-triangulation the same slot adds $0.487$ to a base of $0.252$ (Table~\ref{tab:negsample}, Figure~\ref{fig:heatmap}). And Hits@10 falls with it, from $0.964$ to $0.690$ for TransE on Rome and by $0.07$ on Paris and $0.09$ on Berlin, where on Apollonian it did not move at all, so on a graph with reuse this heavy the reserved slot buys rank one by giving up retrieval.
+
+
+
+
+
+
+
+\section{Discussion}
+\label{sec:discussion}
+
+The third control of Section~\ref{sec:generation} closes the path from planarity to realization Hits@1, on \emph{the matched non-planar graph}, a connected graph matched to the Apollonian base cell in entity count ($1000$), edge count ($2994$) and cycle-space dimension ($1995$), drawn uniformly under those constraints and carrying no symmetric pairs, so the symmetric-pair identity~\eqref{eq:sympair} accounts for none of what follows. TransE realizes it at $0.047$ and TransH at $0.037$ against $0.901$--$0.996$ for the other four models, so the condition the translational models incur follows the cycle structure and not the planarity of the graphs that carry it.
+
+No single load scalar orders the cells once topology varies. Table~\ref{tab:families} puts Bipartite above Flip-triangulation on the reuse index, $66.5$ against $63.9$, while Figure~\ref{fig:heatmap} puts TransE at $0.561$ on Bipartite against $0.252$ on Flip-triangulation, so the index and the deficit run in opposite directions across those two topologies. Section~\ref{sec:res-dial} makes the same point at equality, where two cells at $\beta/|\relations| = 64.4$ realize $0.303$ and $0.989$. Table~\ref{tab:families} also reports $\overline{q(C)}$, and over the six cyclic families it at least points the way the mechanism predicts, at Spearman $\rho = +0.71$ against TransE's Hits@1 where the reuse index gives $-0.49$. Six points settle nothing, and $\overline{q(C)}$ inverts on three of its five adjacent steps, with Outerplanar at $3.00$ realizing $0.701$ against Bipartite's $0.561$ at $3.45$. The ordering within Section~\ref{sec:res-dose}'s fixed skeleton is therefore the reliable one, and comparisons of load across topologies are not.
+
+Removing the self-candidate at evaluation and repairing it in training are not equivalent. Excluding the query's own entity from the candidate set lifts TransE to $0.624$ on Apollonian, where reserving one negative slot for that entity reaches $0.708$ on the same cell, so the sampler leaves the model in a state that the evaluation-time deletion does not reach.
+\section{Conclusion}
+\label{sec:conclusion}
+
+
+In this work, we studied how a knowledge graph's cyclic structure affects link prediction. We generated synthetic knowledge graphs from planar families that vary the cyclic load a graph places on its relation vectors at a fixed entity count, and evaluated six embedding models on them, on three city road networks and on non-planar controls. The two additive translational models lose most of their Hits@1 as the load rises, while the four rotational and bilinear models change little, and controls on held-out triples, embedding dimension and candidate coverage leave that attribution intact. We traced the loss to a condition a cycle imposes on the relation vectors alone, derived a diagnostic that reads off a trained checkpoint in a single pass, and showed that reserving one negative sample for the entity it names recovers much of the loss on the synthetic graphs at no cost in parameters. We release the generator, the datasets and the code, and leave a repair that transfers to real graphs as fully as the diagnostic does to future work.
+
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}

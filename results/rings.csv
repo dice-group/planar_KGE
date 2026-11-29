@@ -1,0 +1,10 @@
+# tab:sup-rings (supp)
+"# Held-out link prediction on the inverse triples withheld from three chorded rings at 1995, 900, 300 and |E| = 2994. Each ring is evaluated at ten background-vocabulary sizes with |E|/|| matched point for point across rings, so the only quantity that differs between the three blocks is the cycle count. Each entry is the mean over the ten vocabulary cells of the five-seed mean, and the per-cell values are in Table tab:sup-rings-cells. There are 60 held-out inverse triples per cell at = 1995 and 900, and 47 at = 300. The lower- rings have more vertices and therefore larger candidate sets, which makes any improvement at lower conservative. All three rings are non-planar. Entries are read from each run's shipped evaluation report, while the main paper recomputes filtered ranks per triple from the checkpoints, which leaves TransE, TransH and RotatE unchanged and moves MuRE and DistMult by at most 0.042. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+,= 1995 (|V| = 1000),= 900 (|V| = 2095),= 300 (|V| = 2695)
+Model,MRR,H@1,H@3,H@10,MRR,H@1,H@3,H@10,MRR,H@1,H@3,H@10
+TransE,0.487,0.108,0.856,0.995,1.000,0.999,1.000,1.000,1.000,1.000,1.000,1.000
+TransH,0.627,0.347,0.910,0.977,0.920,0.880,0.956,0.978,0.971,0.954,0.987,0.994
+RotatE,0.998,0.995,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+MuRE,0.666,0.579,0.719,0.824,0.790,0.752,0.807,0.863,0.903,0.869,0.926,0.959
+DistMult,0.950,0.909,0.990,0.996,0.996,0.992,1.000,1.000,0.983,0.968,0.998,1.000
+ComplEx,0.975,0.957,0.992,0.997,0.993,0.987,0.999,1.000,0.995,0.991,0.999,1.000

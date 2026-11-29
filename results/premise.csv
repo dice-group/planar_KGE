@@ -1,0 +1,11 @@
+# tab:sup-premise (supp)
+"# Relation norms, residuals and the premise rate on the base cell of each family, measured from the trained checkpoints in a single pass with no held-out split. Norms are medians in entity-scale units, where the entity scale is the mean distance of an entity embedding from the entity centroid, taken inside the relation's hyperplane for TransH so the ratio stays comparable across geometries. |r| is reported as |T_r(h) - h|, the distance the query's own head receives as a candidate; for an additive map this is exactly the relation norm, and for RotatE and MuRE it is the general form of the same comparison. P_self is the fraction of evaluated queries with |T_r(h) - h| < |T_r(h) - t|, and 1 - P_self bounds Hits@1 for TransE and TransH; RotatE and MuRE are shown for comparison and lie outside that bound, MuRE because its per-entity biases differ between the two candidates. The two bilinear models define no relation map of this form and are not measurable here. Five seeds. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+,TransE,TransH,RotatE,MuRE
+Family,|r|,|varepsilon_e|,P_self,H@1,|r|,|varepsilon_e|,P_self,H@1,|r|,|varepsilon_e|,P_self,H@1,|r|,|varepsilon_e|,P_self,H@1
+Tree,0.622,0.182,0.005,0.994,0.723,0.299,0.009,0.991,1.030,0.319,0.000,0.999,1.382,0.275,0.000,0.998
+Series--parallel,0.408,0.271,0.005,0.969,0.688,0.368,0.000,0.997,0.875,0.370,0.000,1.000,1.359,0.388,0.000,1.000
+Outerplanar,0.373,0.294,0.275,0.701,0.580,0.401,0.162,0.807,0.758,0.382,0.025,0.972,1.227,0.441,0.002,0.979
+Bipartite,0.412,0.395,0.398,0.561,0.551,0.474,0.237,0.721,0.807,0.459,0.019,0.972,1.379,0.565,0.000,0.996
+Grid,0.335,0.357,0.549,0.443,0.563,0.481,0.199,0.770,0.804,0.444,0.005,0.993,1.435,0.565,0.000,0.996
+Flip-triangulation,0.318,0.377,0.735,0.252,0.489,0.522,0.587,0.375,0.643,0.454,0.059,0.890,1.195,0.681,0.002,0.997
+Apollonian,0.379,0.417,0.679,0.303,0.499,0.532,0.626,0.350,0.690,0.491,0.099,0.853,1.141,0.677,0.008,0.973

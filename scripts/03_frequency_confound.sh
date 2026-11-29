@@ -23,11 +23,13 @@ trap 'rm -f "$QUEUE"' EXIT
 for arm_dir in KGs/synthetic_planar/load_sweep_acyc_*/*/; do
   name=$(basename "$arm_dir")
   parent=$(basename "$(dirname "$arm_dir")")
-  out="Experiments/frequency_confound/${parent}_${name}"
-  printf '%s\t%s\n' "${parent}_${name}" \
-    "$PY main.py run --dataset_dir '$arm_dir' \
---models TransE,TransH,RotatE,MuRE,DistMult,ComplEx --protocol realization \
+  for seed in 0 1 2 3 4; do
+    out="Experiments/frequency_confound/${parent}_${name}_s${seed}"
+    printf '%s\t%s\n' "${parent}_${name}_s${seed}" \
+      "$PY main.py run --dataset_dir '$arm_dir' \
+--models TransE,TransH,RotatE,MuRE,DistMult,ComplEx --protocol realization --seed $seed \
 --experiment_dir '$out' --eval_model None --num_core $NUM_CORE --device $DEVICE" >> "$QUEUE"
+  done
 done
 
 "$PY" main.py queue --file "$QUEUE" --jobs "$JOBS" --log_dir Experiments/logs/frequency_confound

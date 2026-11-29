@@ -1,8 +1,3 @@
-# dicee at the exact commit this package was reproduced against: the merge of
-# `KGE_margins` into `develop`, which adds a `margin` config field (and so a
-# `--margin` CLI flag) for TransE/TransH/RotatE/Pyke. Pinned by SHA rather
-# than by branch so a later `develop` cannot silently change results.
-# NOTE: MuRE does not read `margin` upstream.
 git+https://github.com/dice-group/dice-embeddings.git@66a7e6197de52dd049350d00c281b167fd387f05#egg=dicee
 
 torch==2.13.0

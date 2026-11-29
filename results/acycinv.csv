@@ -1,0 +1,8 @@
+# tab:sup-acycinv (extra)
+"# Acyclic frequency control. Edge-matched tree with the inverse and cardinality passes restored. Realization Hits@1, mean over five seeds. The skeleton is a tree, so = 0 at every column and relation frequency is the only quantity the sweep moves. This arm restores the inverse and cardinality labeling passes, so the two-step closed walks of its inverse pairs are present; they cost the translational models a uniform 0.004-0.009 with no trend across the vocabulary range. MuRE and DistMult were not run on this control. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+||,16,27,47,84,151,268,501,799
+|E|/||,62.4,37.0,21.3,11.9,6.6,3.7,2.0,1.3
+TransE,0.994,0.995,0.996,0.996,0.994,0.996,0.996,0.994
+TransH,0.991,0.991,0.994,0.992,0.994,0.994,0.993,0.994
+RotatE,1.000,0.999,0.998,0.998,0.998,0.997,0.997,0.998
+ComplEx,0.962,0.972,0.967,0.971,0.965,0.960,0.948,0.949

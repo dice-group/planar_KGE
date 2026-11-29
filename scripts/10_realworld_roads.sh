@@ -37,9 +37,6 @@ for seed in 1 2 3 4; do
 done
 "$PY" main.py queue --file "$QUEUE" --jobs "$JOBS" --log_dir Experiments/logs/realkg_seeds
 
-echo "== symmetric-pair vs cyclic-route slice =="
-"$PY" src/evaluation/road_symmetry_slice.py --out Experiments/road_symmetry_slice.json
-
 echo "== reserved-negative-slot fix on the road cities =="
 "$PY" main.py sweep selfslot_roads --params "{\"seeds\":[0,1,2,3,4],\"jobs\": $JOBS,\"device\":\"$DEVICE\"}"
 

@@ -60,6 +60,9 @@ def _command(graph_path: str, run_dir: Path, model: str, roster: ModelRoster,
     # left out, each model takes its own default margin
     if roster.margin is not None:
         parts += ["--margin", str(roster.margin)]
+    for flag in ("freeze_relation_scaling", "freeze_transh_normal", "zero_entity_bias", "tie_entity_bias"):
+        if getattr(roster, flag):
+            parts.append("--" + flag)
     if force:
         parts.append("--force")
     return " ".join(f"'{p}'" if " " in p else p for p in parts)
@@ -84,7 +87,7 @@ class LoadSweepTrainer(Sweep):
     tractable. Run-dir suffix `_nr{neg_ratio:03d}_e{epochs}_real`."""
     name = "load_sweep"
 
-    DEFAULT_MODELS = ("TransE", "TransH", "RotatE", "MuRE", "ComplEx")
+    DEFAULT_MODELS = ("TransE", "TransH", "RotatE", "MuRE", "DistMult", "ComplEx")
 
     @staticmethod
     def _thin_indices(n, k):
@@ -95,7 +98,8 @@ class LoadSweepTrainer(Sweep):
         return sorted({round(i * (n - 1) / (k - 1)) for i in range(k)})
 
     def run(self, models=None, neg_ratio: int = 50, epochs: int = 300,
-           dim: int = 32, thin: int = 5, tags=None, jobs: int = 1,
+           dim: int = 32, thin: int = 13, tags=None, jobs: int = 1,
+           seeds=(0, 1, 2, 3, 4),
            device: str = "auto", force: bool = False) -> list[dict]:
         from evaluation.build_story_tables import LOAD_TAGS, discover_cells
 
@@ -118,15 +122,16 @@ class LoadSweepTrainer(Sweep):
                 cell, d, run_prefix = cells[i]
                 graph_path = str(d / "full_graph.txt")
                 for model in models:
-                    run_dir = EXP / f"{run_prefix}_{model}{suffix}"
-                    planned.append((tag, cell, model, run_dir))
-                    if (run_dir / "eval_report.json").exists() and not force:
-                        n_skipped += 1
-                        continue
-                    roster = ModelRoster(models=(model,), **roster_kwargs)
-                    queued.append((f"load_{tag}_{cell}_{model}",
-                                   _command(graph_path, run_dir, model, roster,
-                                            "realization", force)))
+                    for seed in seeds:
+                        run_dir = EXP / (f"{run_prefix}_{model}{suffix}" + ("" if seed == 0 else f"_s{seed}"))
+                        planned.append((tag, cell, model, run_dir))
+                        if (run_dir / "eval_report.json").exists() and not force:
+                            n_skipped += 1
+                            continue
+                        roster = ModelRoster(models=(model,), seed=seed, **roster_kwargs)
+                        queued.append((f"load_{tag}_{cell}_{model}_s{seed}",
+                                       _command(graph_path, run_dir, model, roster,
+                                                "realization", force)))
 
         _dispatch(queued, jobs, str(ROOT / "Experiments" / "logs" / "load_sweep"))
 
@@ -173,7 +178,7 @@ class CapacitySweepTrainer(Sweep):
         return f"cap_{cell}_{model}_{scoring}_d{dim}_e{epochs}{seed_suffix}_real"
 
     def run(self, cells=None, models=None, dims=None, scorings=None,
-           seeds=(0, 1, 2), epochs=None, jobs: int = 1, device: str = "auto",
+           seeds=(0, 1, 2, 3, 4), epochs=None, jobs: int = 1, device: str = "auto",
            force: bool = False) -> list[dict]:
         cells = cells or self.DEFAULT_CELLS
         models = models or self.DEFAULT_MODELS
@@ -226,16 +231,10 @@ class CapacitySweepTrainer(Sweep):
 
 # --------------------------------------------------------------------- #
 class SelfslotRoadsTrainer(Sweep):
-    """The reserved-negative-slot intervention on Paris
-    and Rome: TransE/TransH (the self-candidate models) and ComplEx (the
-    control) under `uniform` vs. `self_only` sampling, at Berlin's arm's
-    base config. These graphs are far larger than any cell in the default
-    suite, so `jobs` defaults to 1 here: raise it only against a GPU with
-    the memory headroom for several city-sized runs at once. Seed-outer
-    ordering so stopping early leaves a seed-matched pair per city."""
+    """Paired uniform/reserved-slot runs on the three road networks."""
     name = "selfslot_roads"
 
-    CITIES = (("paris", "KGs/osm_cities/paris"), ("rome", "KGs/osm_cities/rome"))
+    CITIES = tuple((city, f"KGs/osm_cities/{city}") for city in ("berlin", "paris", "rome"))
     MODELS = ("TransE", "TransH", "ComplEx")
     ARMS = (("uniform", "uniform"), ("selfslot", "self_only"))
     BASE = dict(dim=32, epochs=300, neg_ratio=50, batch_size=512, lr=0.05)
@@ -264,7 +263,7 @@ class SelfslotRoadsTrainer(Sweep):
                 print(f"{name}: cached, skipping", flush=True)
                 continue
             graph_path = str(ROOT / cpath / "full_graph.txt")
-            roster = ModelRoster(models=(model,), seed=seed, sampling=mode,
+            roster = ModelRoster(models=(model,), seed=seed, sampling=mode, margin=0.0 if model == "TransH" else None,
                                  scoring_technique="NegSample", device=device,
                                  **self.BASE)
             queued.append((name, _command(graph_path, run_dir, model, roster,

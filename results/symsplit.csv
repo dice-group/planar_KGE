@@ -1,0 +1,11 @@
+# tab:sup-symsplit (supp)
+"# The symmetric-pair constraint, isolated. Each cell is regenerated with a symmetric relation placed on 5% of its edges, and Hits@1 is read on the affected triples only. Shared stores both directions under one relation, so the two-step closed walk forces 2r = _e_1 + _e_2 and pins the relation vector to the residual scale; split gives the two directions distinct labels, turning a self-inverse demand into an ordinary inverse pair. The translational models collapse under the shared label on every family, the tree included, where the skeleton is acyclic and the constraint arrives entirely through the shared label. The four other models are unaffected. Five seeds. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+,TransE,TransH,RotatE,MuRE,DistMult,ComplEx
+Family,shared,split,shared,split,shared,split,shared,split,shared,split,shared,split
+Tree,0.137,1.000,0.000,1.000,1.000,1.000,1.000,1.000,1.000,0.986,0.994,0.993
+Series--parallel,0.010,0.944,0.009,0.831,0.838,0.998,0.996,0.994,0.860,0.858,0.861,0.911
+Outerplanar,0.027,0.987,0.000,0.992,0.859,0.997,1.000,1.000,0.997,0.978,0.997,0.996
+Bipartite,0.000,0.985,0.000,0.962,0.978,1.000,1.000,0.999,1.000,0.993,0.998,0.999
+Grid,0.000,0.992,0.000,0.962,0.978,1.000,0.999,1.000,0.999,0.967,1.000,0.999
+Flip-triangulation,0.000,0.895,0.000,0.587,0.767,0.996,1.000,0.998,0.990,0.972,0.988,0.987
+Apollonian,0.000,0.812,0.000,0.698,0.831,0.963,1.000,0.997,0.990,0.964,0.986,0.983

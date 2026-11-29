@@ -1,0 +1,10 @@
+# tab:sup-road-selfcand (supp)
+"# Self-candidate rate on the road networks, five seeds. The rate names the displaced candidate: for both translational models the query's own intersection outranks every other wrong answer on at least 98% of queries in every city, against at most 0.265 for the four other models. Deleting it from the candidate set at evaluation, with no retraining, lifts TransE from near zero to 0.42-0.52, so it carries most of the deficit and a remainder survives its removal. TransH here is at the dicee default score offset."
+,Berlin,Paris,Rome
+Model,S,H@1,H@1^-h,S,H@1,H@1^-h,S,H@1,H@1^-h
+TransE,0.997,0.003,0.525,0.982,0.024,0.453,0.998,0.004,0.421
+TransH,0.997,0.005,0.360,0.994,0.010,0.440,0.997,0.005,0.395
+RotatE,0.185,0.924,0.967,0.265,0.977,0.990,0.233,0.910,0.958
+MuRE,0.044,0.934,0.935,0.023,0.772,0.773,0.028,0.824,0.826
+DistMult,0.011,0.894,0.895,0.004,0.717,0.717,0.006,0.742,0.743
+ComplEx,0.005,0.924,0.924,0.001,0.937,0.937,0.003,0.822,0.823

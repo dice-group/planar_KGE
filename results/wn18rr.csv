@@ -1,0 +1,9 @@
+# tab:sup-wn18rr (supp)
+"# Self-candidate rate S on WN18RR's held-out split under the two training protocols, five seeds. WN18RR contains nine reflexive triples, none of which shares an (h,r) or (r,t) pair with a test triple, so the query head survives filtering for all 3,134 test triples and S is defined on every one. The rate stays high under KvsAll, so full candidate coverage raises Hits@1 while the same mechanism keeps operating. WN18RR provides no structural control, so these rates extend the ranking pattern beyond the synthetic graphs without attributing it to cyclic structure."
+Model,NegSample (50),KvsAll
+TransE,0.802 +- 0.002,0.644 +- 0.003
+TransH,0.954 +- 0.013,0.469 +- 0.009
+RotatE,0.340 +- 0.012,0.100 +- 0.020
+MuRE,0.043 +- 0.008,0.024 +- 0.006
+DistMult,0.011 +- 0.003,0.001 +- 0.001
+ComplEx,0.007 +- 0.003,0.002 +- 0.002

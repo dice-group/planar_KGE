@@ -23,7 +23,7 @@ echo "== generating vocabulary sweeps for bipart, grid, triflip, apol =="
     '{"family":"apollonian","family_kwargs":{"n":1000},"tag":"apol","label_seeds":[0]}'
 
 echo "== training ($JOBS at a time) =="
-"$PY" main.py sweep load_sweep --params "{\"jobs\": $JOBS, \"device\": \"$DEVICE\"}"
+"$PY" main.py sweep load_sweep --params "{\"tags\":[\"bipart\",\"grid\",\"triflip\",\"apol\"], \"jobs\": $JOBS, \"device\": \"$DEVICE\"}"
 
 echo
 echo "Done. Results land in Experiments/load_sweep_<tag>_<cell>_<model>_nr050_e300_real/."

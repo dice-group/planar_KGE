@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
-"""qc_concentration.py -- q(C), the distinct relations per cycle, on the two
-subdivision-dial datasets (k=3, apol/outer). Reports per-cell the
-distribution of q(C) over a near-minimal cycle basis, plus the share of
-basis cycles carrying a repeated label (mu != 0 possible -- the cycles that
-can press a norm down). Structural only, no trained checkpoint needed.
+"""Distinct-relation counts and repeated-label shares on a cycle basis.
 
-Datasets live under KGs/synthetic_planar/{girth_dial,subdiv_reuse}/<base>_k3/
-(06_subdivision_dial.sh's own naming). `measure(dial, base)` is the
-per-cell entry point.
+Reads diverse and reused-label subdivision datasets at a requested k.
 """
 import sys
 from collections import Counter
@@ -25,9 +19,9 @@ KGS = ROOT / "KGs" / "synthetic_planar"
 BASE_NAME = {"apol": "Apollonian", "outer": "Outerplanar"}
 
 
-def dataset_path(dial: str, base: str) -> Path:
+def dataset_path(dial: str, base: str, k: int = 3) -> Path:
     sub = "girth_dial" if dial == "diverse" else "subdiv_reuse"
-    return KGS / sub / f"{base}_k3" / "full_graph.txt"
+    return KGS / sub / f"{base}_{'r' if dial == 'reuse' else ''}k{k}" / "full_graph.txt"
 
 
 def read_triples(path: Path):
@@ -88,8 +82,8 @@ def repeated_label_share(basis, lab):
     return hits / len(basis) if basis else float("nan")
 
 
-def measure(dial: str, base: str, rounds: int = 40) -> dict | None:
-    path = dataset_path(dial, base)
+def measure(dial: str, base: str, rounds: int = 40, k: int = 3) -> dict | None:
+    path = dataset_path(dial, base, k)
     if not path.exists():
         return None
     triples = read_triples(path)

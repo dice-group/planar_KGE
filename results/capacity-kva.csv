@@ -1,0 +1,22 @@
+# tab:sup-capacity-kva (supp)
+"# Capacity and training budget under KvsAll: realization Hits@1 across a thirty-two-fold embedding-dimension sweep at two epoch budgets, mean over five seeds. Columns are the embedding dimension d. Neither dimension nor budget repairs the translational deficit; under sampled negatives TransE declines with dimension on all three families, and doubling the budget moves it by at most 0.021 at any dimension under either protocol. DistMult was not run on this grid, and TransH here is at the dicee default score offset, since no = 4 arm of the capacity sweep exists."
+,300 epochs,600 epochs
+Model,16,32,64,128,256,512,16,32,64,128,256,512
+multicolumn13@lApollonian
+TransE,0.622,0.659,0.658,0.652,0.646,0.640,0.643,0.658,0.657,0.653,0.653,0.642
+TransH,0.645,0.662,0.646,0.604,0.490,0.327,0.657,0.667,0.645,0.563,0.440,0.296
+RotatE,0.469,0.920,0.959,0.965,0.967,0.969,0.810,0.943,0.964,0.968,0.969,0.971
+MuRE,0.922,0.991,0.992,0.993,0.993,0.992,0.959,0.992,0.992,0.992,0.992,0.992
+ComplEx,0.591,1.000,1.000,1.000,1.000,1.000,0.647,1.000,1.000,1.000,1.000,1.000
+multicolumn13@lGrid
+TransE,0.855,0.897,0.894,0.886,0.880,0.874,0.895,0.900,0.896,0.889,0.885,0.884
+TransH,0.980,0.980,0.971,0.964,0.946,0.903,0.986,0.985,0.978,0.959,0.917,0.867
+RotatE,0.571,1.000,1.000,1.000,1.000,1.000,0.946,1.000,1.000,1.000,1.000,1.000
+MuRE,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+ComplEx,0.999,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+multicolumn13@lFlip-triangulation
+TransE,0.646,0.691,0.675,0.656,0.646,0.638,0.675,0.693,0.684,0.668,0.663,0.642
+TransH,0.715,0.697,0.690,0.640,0.506,0.283,0.733,0.716,0.699,0.638,0.480,0.320
+RotatE,0.538,0.986,0.998,0.999,0.999,0.999,0.909,0.995,0.999,0.999,0.999,0.999
+MuRE,0.952,1.000,1.000,1.000,1.000,1.000,0.989,1.000,1.000,1.000,1.000,1.000
+ComplEx,0.594,1.000,1.000,1.000,1.000,1.000,0.710,1.000,1.000,1.000,1.000,1.000

@@ -1,0 +1,10 @@
+# tab:sup-transh (supp)
+"# TransH's hyperplane orientation. Freezing each w_r at its random initialization keeps the projection but removes the model's ability to orient it per relation, while the rest of the model trains as usual. The frozen model matches the trained one on the tree and Series-parallel and loses on the other five families, so the parameter earns its keep only where the graph carries cycles. The grid takes more from the projection than Apollonian does, so the measurement reports the presence of cyclic structure rather than its amount. Five seeds; realization Hits@1, both arms at = 4."
+Family,TransH,"TransH, frozen w_r",,TransE
+Tree,0.991 +- 0.004,0.991 +- 0.004,+0.000,0.994 +- 0.003
+Series--parallel,0.997 +- 0.001,0.997 +- 0.001,-0.000,0.969 +- 0.001
+Outerplanar,0.807 +- 0.009,0.780 +- 0.015,-0.027,0.701 +- 0.010
+Bipartite,0.721 +- 0.038,0.594 +- 0.048,-0.126,0.561 +- 0.009
+Grid,0.770 +- 0.034,0.620 +- 0.034,-0.151,0.443 +- 0.012
+Flip-triangulation,0.375 +- 0.022,0.296 +- 0.019,-0.079,0.252 +- 0.004
+Apollonian,0.350 +- 0.038,0.263 +- 0.017,-0.087,0.303 +- 0.012

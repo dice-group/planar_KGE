@@ -1,0 +1,94 @@
+{
+ "identity": {
+  "family": "erdos_renyi_matched",
+  "topo_seed": 0,
+  "label_seed": 0,
+  "generator": "cyclopse-1.0"
+ },
+ "requested": {
+  "family_params": {
+   "n": 1000,
+   "m_target": 2994
+  },
+  "knobs": {
+   "rho_sym": 0.0,
+   "rho_inv": 0.05,
+   "rho_card": 0.15,
+   "phi": 0.0,
+   "delta_safe": true,
+   "surjective": true,
+   "inv_placement": "random",
+   "mono_cycle_frac": 0.0,
+   "bg_zipf_alpha": 0.0
+  },
+  "signature": {
+   "n_background": 26,
+   "n_sym": 0,
+   "n_inv": 2,
+   "n_card_1n": 1,
+   "n_card_n1": 1,
+   "n_card_nn": 1,
+   "n_classes": 8,
+   "band_width": 3
+  }
+ },
+ "topology": {
+  "n": 1000,
+  "m": 2994,
+  "beta": 1995,
+  "beta_over_m": 0.6663,
+  "n_hubs": 853
+ },
+ "realized": {
+  "m": 2994,
+  "n_triples": 3143,
+  "rho_card": 0.15,
+  "rho_sym": 0.0,
+  "rho_inv": 0.0498,
+  "R_declared": 33,
+  "R_used": 33,
+  "background_used": 26,
+  "zipf_s_realized": 0.014,
+  "zipf_r2": 0.89,
+  "effective_R_bg": 26.0,
+  "freq_gini": 0.0058,
+  "freq_max_over_med": 1.043
+ },
+ "violations": {
+  "delta_unavoidable": 0
+ },
+ "splits": {
+  "n_full": 3143,
+  "n_train": 2843,
+  "n_test": 300,
+  "test_frac_realized": 0.09545020680878141,
+  "spanning_forest_edges": 999,
+  "entities_train": 1000,
+  "entities_test": 454,
+  "test_entities_unseen_in_train": 0,
+  "test_relations_unseen_in_train": 0,
+  "relations_total": 33,
+  "test_by_role": {
+   "background": 235,
+   "cardinality": 44,
+   "inverse": 21
+  },
+  "protocol": "pattern_aware",
+  "n_test_entailed": 21,
+  "invariant_problems": [],
+  "test_detour": {
+   "n": 300,
+   "bins": {
+    "1": 21,
+    "2-2": 7,
+    "3-3": 46,
+    "4-5": 215,
+    "6+": 11,
+    "none": 0
+   },
+   "mean": 3.98,
+   "min": 1,
+   "max": 7
+  }
+ }
+}

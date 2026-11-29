@@ -1,0 +1,7 @@
+# tab:sup-road-negsample (supp)
+"# The reserved-slot intervention on the road networks, five seeds from separately trained samplers. The largest TransE gain is in Paris, the city with the smallest symmetric-pair share, which is the ordering the cyclic account predicts and the symmetric one does not. Recovery is partial, to 0.156-0.221 against 0.72-0.98 for the four other models, and it is paid for in top-ten retrieval: Hits@10 falls on every city, from 0.964 to 0.690 on Rome. ComplEx is the control, a model with no self-candidate failure to repair. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+,Berlin,Paris,Rome
+Model,H@1 unif.,H@1 res.,H@10 unif.,H@10 res.,H@1 unif.,H@1 res.,H@10 unif.,H@10 res.,H@1 unif.,H@1 res.,H@10 unif.,H@10 res.
+TransE,0.004,0.156,0.991,0.899,0.026,0.221,0.994,0.923,0.004,0.171,0.964,0.690
+TransH,0.004,0.156,0.967,0.690,0.020,0.289,0.985,0.885,0.003,0.177,0.895,0.576
+ComplEx,0.922,0.888,0.997,0.994,0.934,0.921,0.996,0.996,0.815,0.761,0.988,0.973

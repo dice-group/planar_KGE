@@ -1,0 +1,624 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+\usepackage{booktabs}
+\usepackage[T1]{fontenc}
+\pdfgentounicode=1
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{tabularx}
+\let\Bbbk\relax
+\usepackage{amssymb}
+\usepackage{makecell}
+\usepackage{hyperref}
+\usepackage{xspace}
+\usepackage{xcolor,float}
+\usepackage{enumitem}
+\usepackage{placeins}
+
+% This supplement is almost entirely floats, so LaTeX's defaults -- which
+% reserve a fifth of every page for text and refuse to open a float page for
+% anything under half full -- leave one table per page. Let a page be all
+% floats and let several share it.
+\setcounter{topnumber}{6}
+\setcounter{bottomnumber}{4}
+\setcounter{totalnumber}{8}
+\setcounter{dbltopnumber}{6}
+\renewcommand{\topfraction}{1.0}
+\renewcommand{\bottomfraction}{1.0}
+\renewcommand{\dbltopfraction}{1.0}
+\renewcommand{\textfraction}{0.0}
+\renewcommand{\floatpagefraction}{0.0}
+\renewcommand{\dblfloatpagefraction}{0.0}
+
+% Captions here are long by design -- each table has to be readable without
+% the main paper in hand -- so set them one size down and tighten the gaps
+% between stacked floats, which is where the remaining whitespace was.
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{4}
+\renewcommand{\topfraction}{0.99}
+\renewcommand{\bottomfraction}{0.99}
+\renewcommand{\dbltopfraction}{0.99}
+\renewcommand{\textfraction}{0.01}
+\renewcommand{\floatpagefraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.92}
+
+\newcommand{\std}[1]{{\tiny$\pm$#1}}
+\newcommand{\relations}{\mathcal{R}}
+\newcommand{\scoreFunc}{\phi}
+
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\begin{document}
+
+\title{Supplementary Material\\ Knowledge Graph Embeddings Under Planar
+Structural Constraints: A Controlled Study}
+
+\maketitle
+
+\section{Scope of this supplement}
+\label{sec:sup-scope}
+
+The main paper reports representative results and defers the complete
+model--dataset grids to this document. Every table below is measured from the
+checkpoints the paper itself was written from; no result is re-derived from the
+paper's prose. Three conventions hold throughout unless a caption says
+otherwise.
+
+\begin{itemize}[leftmargin=1.1em,itemsep=2pt,topsep=3pt,parsep=0pt]
+\item \textbf{Training configuration.} Learning rate $0.05$, batch size $512$,
+binary cross-entropy loss, Adam, $50$ uniformly drawn negatives per positive,
+embedding dimension $d=32$, $300$ epochs, no norm constraint, weight decay,
+dropout or label smoothing.
+
+\item \textbf{Seeds.} Every cell is the mean over five seeds of the base
+configuration. Where a standard deviation is given it is the sample deviation
+($n-1$) of those five seeds.
+\end{itemize}
+
+Every table below is here because some sentence, table or figure of the main
+paper needs it to be checkable. Measurements that no claim rests on are
+released with the code instead, in a companion document of additional results:
+a self-adversarial negative-sampling grid, and held-out link prediction on the
+seven planar families.
+
+\FloatBarrier
+
+
+\begin{table}[h]
+\centering
+\caption{Self-candidate rate $S$ on WN18RR's held-out split under the two training protocols, five seeds. WN18RR contains nine reflexive triples, none sharing an $(h,r)$ or $(r,t)$ pair with a test triple, so the query head survives filtering and $S$ is defined on all $3{,}134$ test triples. The benchmark provides no structural control, so these rates extend the ranking pattern beyond the synthetic graphs without attributing it to cyclic structure.}
+\label{tab:sup-wn18rr}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Model & NegSample ($50$) & KvsAll \\
+\midrule
+TransE & 0.802\std{0.002} & 0.644\std{0.003} \\
+TransH & 0.954\std{0.013} & 0.469\std{0.009} \\
+RotatE & 0.340\std{0.012} & 0.100\std{0.020} \\
+MuRE & 0.043\std{0.008} & 0.024\std{0.006} \\
+DistMult & 0.011\std{0.003} & 0.001\std{0.001} \\
+ComplEx & 0.007\std{0.003} & 0.002\std{0.002} \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+\begin{table}[tbh]
+\centering
+\caption{Full realization on the matched non-planar control, five seeds: a connected graph drawn uniformly at the Apollonian cell's $1000$ entities and $2994$ edges, so $\beta = 1995$ is fixed and the graph carries no symmetric pair.}
+\label{tab:sup-nonplanar}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & MRR & H@1 & H@3 & H@10 \\
+\midrule
+TransE & 0.384\std{0.003} & 0.047\std{0.005} & 0.667\std{0.007} & 0.950\std{0.003} \\
+TransH & 0.463\std{0.009} & 0.067\std{0.020} & 0.869\std{0.006} & 0.992\std{0.001} \\
+RotatE & 0.988\std{0.002} & 0.979\std{0.004} & 0.997\std{0.001} & 0.999\std{0.001} \\
+MuRE & 0.997\std{0.001} & 0.996\std{0.001} & 0.999\std{0.000} & 1.000\std{0.000} \\
+DistMult & 0.943\std{0.004} & 0.901\std{0.007} & 0.988\std{0.001} & 0.996\std{0.000} \\
+ComplEx & 0.946\std{0.012} & 0.906\std{0.021} & 0.987\std{0.004} & 0.996\std{0.001} \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+
+\begin{table}[tbh]
+\centering
+\caption{Realization Hits@1 for TransH with $\mathbf{w}_r$ trained and with $\mathbf{w}_r$ frozen at its random initialization, which keeps the projection but removes the model's ability to orient it per relation, five seeds; both models are at $\gamma = 4$. The frozen model matches the trained one on the tree and Series--parallel and loses on the other five families, so the parameter earns its keep only where the graph carries cycles.}
+\label{tab:sup-transh}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Family & TransH & TransH, frozen $\mathbf{w}_r$ & $\Delta$ & TransE \\
+\midrule
+Tree & 0.991\std{0.004} & 0.991\std{0.004} & $+0.000$ & 0.994\std{0.003} \\
+Series--parallel & 0.997\std{0.001} & 0.997\std{0.001} & $-0.000$ & 0.969\std{0.001} \\
+Outerplanar & 0.807\std{0.009} & 0.780\std{0.015} & $-0.027$ & 0.701\std{0.010} \\
+Bipartite & 0.721\std{0.038} & 0.594\std{0.048} & $-0.126$ & 0.561\std{0.009} \\
+Grid & 0.770\std{0.034} & 0.620\std{0.034} & $-0.151$ & 0.443\std{0.012} \\
+Flip-triangulation & 0.375\std{0.022} & 0.296\std{0.019} & $-0.079$ & 0.252\std{0.004} \\
+Apollonian & 0.350\std{0.038} & 0.263\std{0.017} & $-0.087$ & 0.303\std{0.012} \\
+\bottomrule
+\end{tabular}}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+\begin{table}[tbh]
+\centering
+\caption{Self-candidate rate $S$ and realization Hits@1 on the three road networks, five seeds. For both translational models the query's own intersection outranks every other wrong answer on at least $98\%$ of queries in every city, against at most $0.265$ for the four other models.}
+\label{tab:sup-road-selfcand}
+\makeatletter
+\immediate\write\@auxout{\string\newlabel{tab:sup-road-selfcand}{{\arabic{table}}{\thepage}{}{table.caption.\arabic{table}}{}}}
+\makeatother
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Berlin} & \multicolumn{2}{c}{Paris} & \multicolumn{2}{c}{Rome} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & $S$ & H@1 & $S$ & H@1 & $S$ & H@1 \\
+\midrule
+TransE & 0.997 & 0.003 & 0.982 & 0.024 & 0.998 & 0.004 \\
+TransH & 0.997 & 0.005 & 0.994 & 0.010 & 0.997 & 0.005 \\
+RotatE & 0.185 & 0.924 & 0.265 & 0.977 & 0.233 & 0.910 \\
+MuRE & 0.044 & 0.934 & 0.023 & 0.772 & 0.028 & 0.824 \\
+DistMult & 0.011 & 0.894 & 0.004 & 0.717 & 0.006 & 0.742 \\
+ComplEx & 0.005 & 0.924 & 0.001 & 0.937 & 0.003 & 0.822 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+\begin{table*}[tbh]
+\centering
+\caption{Full-graph realization on the seven planar families, TransE, TransH and RotatE, mean over five seeds. Together with Table~\ref{tab:sup-realization-b}, the Hits@1 columns are the heatmap of Figure~1 in the main paper.}
+\label{tab:sup-realization-a}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{TransE} & \multicolumn{4}{c}{TransH} & \multicolumn{4}{c}{RotatE} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13}
+Family & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 \\
+\midrule
+Tree & 0.997 & 0.994 & 0.999 & 1.000 & 0.993 & 0.991 & 0.996 & 0.998 & 1.000 & 0.999 & 1.000 & 1.000 \\
+Series--parallel & 0.984 & 0.969 & 0.999 & 1.000 & 0.999 & 0.997 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+Outerplanar & 0.822 & 0.701 & 0.940 & 0.999 & 0.889 & 0.807 & 0.971 & 0.997 & 0.985 & 0.972 & 0.999 & 1.000 \\
+Bipartite & 0.724 & 0.561 & 0.877 & 0.977 & 0.839 & 0.721 & 0.957 & 0.996 & 0.982 & 0.972 & 0.992 & 0.997 \\
+Grid & 0.684 & 0.443 & 0.934 & 0.999 & 0.873 & 0.770 & 0.979 & 0.997 & 0.996 & 0.993 & 0.999 & 1.000 \\
+Flip-triangulation & 0.550 & 0.252 & 0.839 & 0.998 & 0.652 & 0.375 & 0.942 & 0.996 & 0.941 & 0.890 & 0.994 & 1.000 \\
+Apollonian & 0.557 & 0.303 & 0.783 & 0.958 & 0.626 & 0.350 & 0.907 & 0.994 & 0.911 & 0.853 & 0.965 & 0.991 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Full-graph realization on the seven planar families, MuRE, DistMult and ComplEx, mean over five seeds. Together with Table~\ref{tab:sup-realization-a}, the Hits@1 columns are the heatmap of Figure~1 in the main paper.}
+\label{tab:sup-realization-b}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{MuRE} & \multicolumn{4}{c}{DistMult} & \multicolumn{4}{c}{ComplEx} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13}
+Family & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 \\
+\midrule
+Tree & 0.998 & 0.998 & 0.999 & 1.000 & 0.976 & 0.968 & 0.983 & 0.988 & 0.976 & 0.966 & 0.984 & 0.987 \\
+Series--parallel & 1.000 & 1.000 & 1.000 & 1.000 & 0.992 & 0.985 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+Outerplanar & 0.989 & 0.979 & 0.999 & 1.000 & 0.953 & 0.925 & 0.983 & 0.992 & 0.976 & 0.963 & 0.988 & 0.992 \\
+Bipartite & 0.998 & 0.996 & 0.999 & 1.000 & 0.950 & 0.919 & 0.979 & 0.993 & 0.982 & 0.970 & 0.992 & 0.995 \\
+Grid & 0.997 & 0.996 & 0.998 & 0.999 & 0.983 & 0.972 & 0.993 & 0.995 & 0.982 & 0.972 & 0.991 & 0.993 \\
+Flip-triangulation & 0.998 & 0.997 & 0.999 & 0.999 & 0.939 & 0.895 & 0.984 & 0.994 & 0.927 & 0.874 & 0.980 & 0.994 \\
+Apollonian & 0.984 & 0.973 & 0.994 & 0.999 & 0.916 & 0.865 & 0.962 & 0.991 & 0.935 & 0.890 & 0.981 & 0.995 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+
+\begin{table*}[tbh]
+\centering
+\caption{Seed standard deviations of Table~\ref{tab:sup-realization-a}, five seeds per cell.}
+\label{tab:sup-realization-sd-a}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{TransE} & \multicolumn{4}{c}{TransH} & \multicolumn{4}{c}{RotatE} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13}
+Family & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 \\
+\midrule
+Tree & 0.002 & 0.003 & 0.001 & 0.000 & 0.003 & 0.004 & 0.003 & 0.001 & 0.000 & 0.000 & 0.000 & 0.000 \\
+Series--parallel & 0.001 & 0.001 & 0.000 & 0.000 & 0.000 & 0.001 & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 \\
+Outerplanar & 0.005 & 0.010 & 0.004 & 0.000 & 0.006 & 0.009 & 0.006 & 0.001 & 0.003 & 0.006 & 0.001 & 0.000 \\
+Bipartite & 0.005 & 0.009 & 0.002 & 0.002 & 0.021 & 0.038 & 0.008 & 0.002 & 0.004 & 0.007 & 0.001 & 0.001 \\
+Grid & 0.006 & 0.012 & 0.003 & 0.000 & 0.018 & 0.034 & 0.005 & 0.001 & 0.001 & 0.001 & 0.000 & 0.000 \\
+Flip-triangulation & 0.002 & 0.004 & 0.003 & 0.001 & 0.012 & 0.022 & 0.005 & 0.001 & 0.016 & 0.029 & 0.003 & 0.000 \\
+Apollonian & 0.008 & 0.012 & 0.006 & 0.001 & 0.021 & 0.038 & 0.005 & 0.001 & 0.009 & 0.015 & 0.004 & 0.002 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Seed standard deviations of Table~\ref{tab:sup-realization-b}, five seeds per cell.}
+\label{tab:sup-realization-sd-b}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{MuRE} & \multicolumn{4}{c}{DistMult} & \multicolumn{4}{c}{ComplEx} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13}
+Family & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 \\
+\midrule
+Tree & 0.001 & 0.002 & 0.001 & 0.000 & 0.006 & 0.009 & 0.003 & 0.003 & 0.005 & 0.008 & 0.002 & 0.003 \\
+Series--parallel & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 & 0.001 & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 \\
+Outerplanar & 0.002 & 0.003 & 0.001 & 0.000 & 0.002 & 0.002 & 0.004 & 0.002 & 0.003 & 0.006 & 0.002 & 0.002 \\
+Bipartite & 0.001 & 0.002 & 0.000 & 0.000 & 0.003 & 0.005 & 0.002 & 0.002 & 0.002 & 0.005 & 0.002 & 0.002 \\
+Grid & 0.001 & 0.001 & 0.001 & 0.000 & 0.004 & 0.007 & 0.002 & 0.002 & 0.003 & 0.004 & 0.003 & 0.002 \\
+Flip-triangulation & 0.001 & 0.001 & 0.001 & 0.000 & 0.007 & 0.012 & 0.003 & 0.002 & 0.013 & 0.023 & 0.004 & 0.001 \\
+Apollonian & 0.002 & 0.003 & 0.001 & 0.000 & 0.008 & 0.014 & 0.004 & 0.001 & 0.011 & 0.018 & 0.004 & 0.001 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+
+\begin{table*}[tbh]
+\centering
+\caption{Held-out link prediction on the inverse triples withheld from three chorded rings at $\beta \in \{1995, 900, 300\}$ and fixed $|E| = 2994$, each entry the mean over ten background-vocabulary cells of the five-seed mean; $|E|/|\relations|$ is matched point for point across rings, so the cycle count is the only quantity that differs between the three blocks. There are $60$ held-out inverse triples per cell at $\beta = 1995$ and $900$, and $47$ at $\beta = 300$; the lower-$\beta$ rings have more vertices and therefore larger candidate sets, which makes any improvement at lower $\beta$ conservative. All three rings are non-planar. Entries are read from each run's shipped evaluation report, while the main paper recomputes filtered ranks per triple from the checkpoints, which leaves TransE, TransH and RotatE unchanged and moves MuRE and DistMult by at most $0.042$.}
+\label{tab:sup-rings}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{$\beta = 1995$ ($|V| = 1000$)} & \multicolumn{4}{c}{$\beta = 900$ ($|V| = 2095$)} & \multicolumn{4}{c}{$\beta = 300$ ($|V| = 2695$)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Model & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 \\
+\midrule
+TransE & 0.487 & 0.108 & 0.856 & 0.995 & 1.000 & 0.999 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+TransH & 0.627 & 0.347 & 0.910 & 0.977 & 0.920 & 0.880 & 0.956 & 0.978 & 0.971 & 0.954 & 0.987 & 0.994 \\
+RotatE & 0.998 & 0.995 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+MuRE & 0.666 & 0.579 & 0.719 & 0.824 & 0.790 & 0.752 & 0.807 & 0.863 & 0.903 & 0.869 & 0.926 & 0.959 \\
+DistMult & 0.950 & 0.909 & 0.990 & 0.996 & 0.996 & 0.992 & 1.000 & 1.000 & 0.983 & 0.968 & 0.998 & 1.000 \\
+ComplEx & 0.975 & 0.957 & 0.992 & 0.997 & 0.993 & 0.987 & 0.999 & 1.000 & 0.995 & 0.991 & 0.999 & 1.000 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Table~\ref{tab:sup-rings} resolved by vocabulary, mean over five seeds; the declared target relation count labels each column, and the realized $|\relations|$ is slightly smaller where a target relation drew no edge. TransE recovers at every vocabulary once $\beta$ falls, so the $\beta$ effect is not carried by a single point of the grid.}
+\label{tab:sup-rings-cells}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Model & 12 & 19 & 30 & 50 & 85 & 145 & 255 & 455 & 805 & 1505 \\
+\midrule
+\multicolumn{11}{c}{\emph{$\beta = 1995$}} \\
+\quad TransE & 0.000 & 0.003 & 0.003 & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 & 0.087 & 0.987 \\
+\quad TransH & 0.082 & 0.072 & 0.013 & 0.047 & 0.043 & 0.147 & 0.513 & 0.780 & 0.858 & 0.917 \\
+\quad RotatE & 0.993 & 0.992 & 0.988 & 0.990 & 0.997 & 0.993 & 0.997 & 1.000 & 1.000 & 1.000 \\
+\quad MuRE & 0.440 & 0.410 & 0.430 & 0.427 & 0.503 & 0.533 & 0.572 & 0.703 & 0.852 & 0.917 \\
+\quad DistMult & 0.907 & 0.877 & 0.900 & 0.917 & 0.910 & 0.913 & 0.862 & 0.927 & 0.940 & 0.935 \\
+\quad ComplEx & 0.972 & 0.942 & 0.967 & 0.963 & 0.953 & 0.950 & 0.885 & 0.972 & 0.982 & 0.982 \\
+\midrule
+\multicolumn{11}{c}{\emph{$\beta = 900$}} \\
+\quad TransE & 0.997 & 0.998 & 1.000 & 1.000 & 1.000 & 0.997 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\quad TransH & 0.792 & 0.853 & 0.815 & 0.817 & 0.885 & 0.888 & 0.960 & 0.965 & 0.915 & 0.907 \\
+\quad RotatE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\quad MuRE & 0.693 & 0.710 & 0.710 & 0.725 & 0.693 & 0.768 & 0.775 & 0.832 & 0.823 & 0.785 \\
+\quad DistMult & 1.000 & 0.998 & 0.987 & 0.993 & 0.995 & 0.992 & 0.995 & 0.993 & 0.988 & 0.977 \\
+\quad ComplEx & 0.993 & 0.990 & 0.990 & 0.988 & 0.988 & 0.990 & 0.990 & 0.988 & 0.972 & 0.978 \\
+\midrule
+\multicolumn{11}{c}{\emph{$\beta = 300$}} \\
+\quad TransE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.998 & 1.000 \\
+\quad TransH & 0.945 & 0.926 & 0.936 & 0.889 & 0.974 & 0.996 & 0.962 & 0.953 & 0.983 & 0.979 \\
+\quad RotatE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\quad MuRE & 0.811 & 0.874 & 0.862 & 0.891 & 0.843 & 0.883 & 0.860 & 0.870 & 0.879 & 0.921 \\
+\quad DistMult & 0.972 & 0.977 & 0.977 & 0.970 & 0.970 & 0.966 & 0.966 & 0.968 & 0.951 & 0.960 \\
+\quad ComplEx & 1.000 & 0.998 & 1.000 & 0.991 & 0.987 & 0.994 & 0.989 & 0.985 & 0.979 & 0.983 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Relation norms, residuals and the premise rate $P_{\mathrm{self}}$ on the base cell of each family, taken from the trained checkpoints in a single pass with no held-out split, five seeds. Norms are medians in entity-scale units, where the entity scale is the mean distance of an entity embedding from the entity centroid, measured inside the relation's hyperplane for TransH. $\|\mathbf{r}\|$ is reported as $\|T_r(h) - h\|$, the distance the query's own head receives as a candidate, which is exactly the relation norm for an additive map and the general form of the same comparison for RotatE and MuRE; RotatE and MuRE lie outside the bound $1 - P_{\mathrm{self}}$, MuRE because its per-entity biases differ between the two candidates. DistMult and ComplEx define no relation map of this form and are omitted.}
+\label{tab:sup-premise}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{TransE} & \multicolumn{4}{c}{TransH} & \multicolumn{4}{c}{RotatE} & \multicolumn{4}{c}{MuRE} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13} \cmidrule(lr){14-17}
+Family & $\|\mathbf{r}\|$ & $\|\boldsymbol{\varepsilon}_e\|$ & $P_{\mathrm{self}}$ & H@1 & $\|\mathbf{r}\|$ & $\|\boldsymbol{\varepsilon}_e\|$ & $P_{\mathrm{self}}$ & H@1 & $\|\mathbf{r}\|$ & $\|\boldsymbol{\varepsilon}_e\|$ & $P_{\mathrm{self}}$ & H@1 & $\|\mathbf{r}\|$ & $\|\boldsymbol{\varepsilon}_e\|$ & $P_{\mathrm{self}}$ & H@1 \\
+\midrule
+Tree & 0.622 & 0.182 & 0.005 & 0.994 & 0.723 & 0.299 & 0.009 & 0.991 & 1.030 & 0.319 & 0.000 & 0.999 & 1.382 & 0.275 & 0.000 & 0.998 \\
+Series--parallel & 0.408 & 0.271 & 0.005 & 0.969 & 0.688 & 0.368 & 0.000 & 0.997 & 0.875 & 0.370 & 0.000 & 1.000 & 1.359 & 0.388 & 0.000 & 1.000 \\
+Outerplanar & 0.373 & 0.294 & 0.275 & 0.701 & 0.580 & 0.401 & 0.162 & 0.807 & 0.758 & 0.382 & 0.025 & 0.972 & 1.227 & 0.441 & 0.002 & 0.979 \\
+Bipartite & 0.412 & 0.395 & 0.398 & 0.561 & 0.551 & 0.474 & 0.237 & 0.721 & 0.807 & 0.459 & 0.019 & 0.972 & 1.379 & 0.565 & 0.000 & 0.996 \\
+Grid & 0.335 & 0.357 & 0.549 & 0.443 & 0.563 & 0.481 & 0.199 & 0.770 & 0.804 & 0.444 & 0.005 & 0.993 & 1.435 & 0.565 & 0.000 & 0.996 \\
+Flip-triangulation & 0.318 & 0.377 & 0.735 & 0.252 & 0.489 & 0.522 & 0.587 & 0.375 & 0.643 & 0.454 & 0.059 & 0.890 & 1.195 & 0.681 & 0.002 & 0.997 \\
+Apollonian & 0.379 & 0.417 & 0.679 & 0.303 & 0.499 & 0.532 & 0.626 & 0.350 & 0.690 & 0.491 & 0.099 & 0.853 & 1.141 & 0.677 & 0.008 & 0.973 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Subdivision dial, all six models: realization Hits@1 under the diverse and the reuse labeling of the same subdivided skeleton, mean over five seeds. Every edge is subdivided $k$ times; the \emph{diverse} labeling draws fresh background relations for the new edges, and the \emph{reuse} labeling gives each replacement path its original edge label, so at a fixed $k$ the two conditions share $|V|$, $|E|$, $\beta$ and the cycle lengths and the paired comparison isolates the number of distinct relations per cycle. Entity counts grow with $k$, so the comparison to read is within a column pair and not across $k$. DistMult follows the translational models even though the closed-walk identity does not apply to a bilinear score, while ComplEx, its complex-valued extension, does not.}
+\label{tab:sup-subdiv}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{$k=1$} & \multicolumn{3}{c}{$k=2$} & \multicolumn{3}{c}{$k=3$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Model & diverse & reuse & $\Delta$ & diverse & reuse & $\Delta$ & diverse & reuse & $\Delta$ \\
+\midrule
+\multicolumn{10}{c}{\emph{Apollonian}} \\
+\quad TransE & 0.940 & 0.142 & $-0.798$ & 0.986 & 0.124 & $-0.862$ & 0.989 & 0.110 & $-0.879$ \\
+\quad TransH & 0.702 & 0.031 & $-0.671$ & 0.641 & 0.015 & $-0.626$ & 0.924 & 0.030 & $-0.894$ \\
+\quad RotatE & 0.999 & 0.998 & $-0.000$ & 0.999 & 0.999 & $-0.000$ & 0.999 & 0.998 & $-0.001$ \\
+\quad MuRE & 1.000 & 0.957 & $-0.042$ & 0.999 & 0.868 & $-0.131$ & 0.998 & 0.809 & $-0.189$ \\
+\quad DistMult & 0.955 & 0.696 & $-0.260$ & 0.933 & 0.618 & $-0.315$ & 0.911 & 0.576 & $-0.335$ \\
+\quad ComplEx & 0.941 & 0.942 & $+0.002$ & 0.914 & 0.917 & $+0.004$ & 0.884 & 0.898 & $+0.014$ \\
+\midrule
+\multicolumn{10}{c}{\emph{Outerplanar}} \\
+\quad TransE & 0.971 & 0.641 & $-0.330$ & 0.986 & 0.611 & $-0.375$ & 0.989 & 0.544 & $-0.445$ \\
+\quad TransH & 0.940 & 0.499 & $-0.442$ & 0.943 & 0.371 & $-0.572$ & 0.988 & 0.403 & $-0.585$ \\
+\quad RotatE & 0.999 & 0.999 & $+0.000$ & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $-0.000$ \\
+\quad MuRE & 0.999 & 0.975 & $-0.025$ & 1.000 & 0.955 & $-0.045$ & 1.000 & 0.922 & $-0.078$ \\
+\quad DistMult & 0.984 & 0.718 & $-0.266$ & 0.984 & 0.647 & $-0.338$ & 0.981 & 0.608 & $-0.373$ \\
+\quad ComplEx & 0.984 & 0.988 & $+0.004$ & 0.982 & 0.988 & $+0.007$ & 0.963 & 0.976 & $+0.013$ \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Realization Hits@1 under the uniform sampler and under the reserved-slot intervention, which reserves one of the fifty negative slots for the query's own entity; each sampler is trained separately and the difference is taken per seed before averaging. Five seeds. The uniform sampler is the intervention's own control and reproduces Tables~\ref{tab:sup-realization-a} and~\ref{tab:sup-realization-b} to within seed noise; the $\Delta$ columns are Table~7 of the main paper. The gain follows cycle count: largest on the two triangulated families, near zero on the acyclic tree, and slightly negative on Series--parallel, where the intervention has almost nothing to repair.}
+\label{tab:sup-negsample-H1}
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{TransE} & \multicolumn{3}{c}{TransH} & \multicolumn{3}{c}{RotatE} & \multicolumn{3}{c}{MuRE} & \multicolumn{3}{c}{DistMult} & \multicolumn{3}{c}{ComplEx} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13} \cmidrule(lr){14-16} \cmidrule(lr){17-19}
+Family & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ \\
+\midrule
+Tree & 0.994 & 0.999 & $+0.005$ & 0.994 & 0.997 & $+0.003$ & 0.998 & 1.000 & $+0.001$ & 0.997 & 0.997 & $+0.000$ & 0.965 & 0.966 & $+0.001$ & 0.967 & 0.966 & $-0.002$ \\
+Series--parallel & 0.970 & 0.952 & $-0.018$ & 0.997 & 0.995 & $-0.002$ & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $+0.000$ & 0.984 & 0.984 & $-0.000$ & 0.999 & 0.999 & $+0.000$ \\
+Outerplanar & 0.706 & 0.840 & $+0.135$ & 0.804 & 0.885 & $+0.081$ & 0.969 & 0.997 & $+0.028$ & 0.980 & 0.981 & $+0.001$ & 0.922 & 0.914 & $-0.008$ & 0.958 & 0.950 & $-0.008$ \\
+Bipartite & 0.566 & 0.768 & $+0.202$ & 0.717 & 0.834 & $+0.117$ & 0.974 & 0.988 & $+0.014$ & 0.996 & 0.995 & $-0.000$ & 0.916 & 0.921 & $+0.006$ & 0.971 & 0.975 & $+0.004$ \\
+Grid & 0.471 & 0.830 & $+0.359$ & 0.756 & 0.878 & $+0.122$ & 0.992 & 0.999 & $+0.006$ & 0.996 & 0.996 & $-0.000$ & 0.973 & 0.972 & $-0.001$ & 0.971 & 0.970 & $-0.001$ \\
+Flip-triangulation & 0.250 & 0.737 & $+0.487$ & 0.376 & 0.712 & $+0.336$ & 0.903 & 0.984 & $+0.080$ & 0.996 & 0.996 & $-0.000$ & 0.904 & 0.879 & $-0.026$ & 0.888 & 0.866 & $-0.022$ \\
+Apollonian & 0.295 & 0.699 & $+0.405$ & 0.350 & 0.699 & $+0.348$ & 0.850 & 0.947 & $+0.096$ & 0.972 & 0.974 & $+0.002$ & 0.867 & 0.848 & $-0.019$ & 0.879 & 0.840 & $-0.039$ \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Realization Hits@10 for the intervention of Table~\ref{tab:sup-negsample-H1}, five seeds. Hits@10 barely moves anywhere, including on families where Hits@1 rises by up to $0.487$: the true answer was already retrieved before the fix, and the reserved slot moves it past the self-candidate inside the set the model already returns.}
+\label{tab:sup-negsample-H10}
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{TransE} & \multicolumn{3}{c}{TransH} & \multicolumn{3}{c}{RotatE} & \multicolumn{3}{c}{MuRE} & \multicolumn{3}{c}{DistMult} & \multicolumn{3}{c}{ComplEx} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13} \cmidrule(lr){14-16} \cmidrule(lr){17-19}
+Family & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ & unif. & res. & $\Delta$ \\
+\midrule
+Tree & 1.000 & 1.000 & $+0.000$ & 0.998 & 0.999 & $+0.001$ & 1.000 & 1.000 & $-0.000$ & 0.999 & 1.000 & $+0.000$ & 0.988 & 0.989 & $+0.001$ & 0.988 & 0.988 & $-0.000$ \\
+Series--parallel & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $+0.000$ \\
+Outerplanar & 0.998 & 0.989 & $-0.009$ & 0.997 & 0.988 & $-0.009$ & 1.000 & 1.000 & $+0.000$ & 1.000 & 1.000 & $-0.000$ & 0.990 & 0.990 & $-0.000$ & 0.990 & 0.990 & $-0.000$ \\
+Bipartite & 0.977 & 0.975 & $-0.002$ & 0.995 & 0.992 & $-0.002$ & 0.997 & 0.998 & $+0.001$ & 1.000 & 1.000 & $+0.000$ & 0.993 & 0.993 & $-0.000$ & 0.994 & 0.995 & $+0.000$ \\
+Grid & 0.999 & 0.999 & $-0.000$ & 0.996 & 0.997 & $+0.002$ & 1.000 & 1.000 & $-0.000$ & 0.999 & 0.999 & $-0.000$ & 0.995 & 0.995 & $-0.000$ & 0.995 & 0.994 & $-0.001$ \\
+Flip-triangulation & 0.998 & 0.996 & $-0.002$ & 0.997 & 0.995 & $-0.002$ & 1.000 & 1.000 & $-0.000$ & 0.999 & 0.999 & $-0.000$ & 0.994 & 0.995 & $+0.000$ & 0.994 & 0.994 & $+0.001$ \\
+Apollonian & 0.959 & 0.959 & $+0.000$ & 0.992 & 0.975 & $-0.017$ & 0.989 & 0.989 & $+0.000$ & 0.999 & 0.999 & $+0.000$ & 0.991 & 0.991 & $+0.001$ & 0.994 & 0.994 & $-0.001$ \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{The reserved-slot intervention on the road networks, five seeds from separately trained samplers; TransH is at the dicee default score offset. The largest TransE gain is in Paris, the city with the smallest symmetric-pair share, which is the ordering the cyclic account predicts and the symmetric one does not. Recovery is partial, to $0.156$--$0.221$ against the $0.717$--$0.977$ Hits@1 the four other models already reach in Table~\ref{tab:sup-road-selfcand}, and it is paid for in top-ten retrieval, where Hits@10 falls on every city, from $0.964$ to $0.690$ on Rome. ComplEx is the control, a model with no self-candidate failure to repair.}
+\label{tab:sup-road-negsample}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Berlin} & \multicolumn{4}{c}{Paris} & \multicolumn{4}{c}{Rome} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+& \multicolumn{2}{c}{H@1} & \multicolumn{2}{c}{H@10} & \multicolumn{2}{c}{H@1} & \multicolumn{2}{c}{H@10} & \multicolumn{2}{c}{H@1} & \multicolumn{2}{c}{H@10} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
+Model & unif. & res. & unif. & res. & unif. & res. & unif. & res. & unif. & res. & unif. & res. \\
+\midrule
+TransE & 0.004 & 0.156 & 0.991 & 0.899 & 0.026 & 0.221 & 0.994 & 0.923 & 0.004 & 0.171 & 0.964 & 0.690 \\
+TransH & 0.004 & 0.156 & 0.967 & 0.690 & 0.020 & 0.289 & 0.985 & 0.885 & 0.003 & 0.177 & 0.895 & 0.576 \\
+ComplEx & 0.922 & 0.888 & 0.997 & 0.994 & 0.934 & 0.921 & 0.996 & 0.996 & 0.815 & 0.761 & 0.988 & 0.973 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Realization Hits@1 across a thirty-two-fold embedding-dimension sweep at two epoch budgets under NegSample with $50$ negatives, mean over five seeds. Columns are the embedding dimension $d$. Neither dimension nor epoch budget repairs the translational deficit; TransE declines with dimension on all three families, and doubling the epoch budget moves Hits@1 by at most $0.021$ at any dimension under either this protocol or KvsAll (Table~\ref{tab:sup-capacity-kva}). DistMult was not run on this grid, and TransH is at the dicee default score offset, since no $\gamma = 4$ capacity sweep exists.}
+\label{tab:sup-capacity-ns50}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{6}{c}{$300$ epochs} & \multicolumn{6}{c}{$600$ epochs} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-13}
+Model & $16$ & $32$ & $64$ & $128$ & $256$ & $512$ & $16$ & $32$ & $64$ & $128$ & $256$ & $512$ \\
+\midrule
+\multicolumn{13}{c}{\emph{Apollonian}} \\
+\quad TransE & 0.280 & 0.303 & 0.273 & 0.258 & 0.227 & 0.193 & 0.295 & 0.294 & 0.272 & 0.263 & 0.228 & 0.180 \\
+\quad TransH & 0.159 & 0.150 & 0.118 & 0.078 & 0.054 & 0.030 & 0.169 & 0.164 & 0.134 & 0.118 & 0.086 & 0.049 \\
+\quad RotatE & 0.597 & 0.853 & 0.928 & 0.957 & 0.960 & 0.961 & 0.690 & 0.899 & 0.948 & 0.962 & 0.961 & 0.960 \\
+\quad MuRE & 0.818 & 0.973 & 0.977 & 0.978 & 0.976 & 0.976 & 0.882 & 0.979 & 0.978 & 0.976 & 0.977 & 0.975 \\
+\quad ComplEx & 0.366 & 0.890 & 0.985 & 0.992 & 0.990 & 0.988 & 0.473 & 0.925 & 0.976 & 0.982 & 0.988 & 0.989 \\
+\midrule
+\multicolumn{13}{c}{\emph{Grid}} \\
+\quad TransE & 0.405 & 0.443 & 0.441 & 0.404 & 0.351 & 0.272 & 0.493 & 0.492 & 0.463 & 0.420 & 0.368 & 0.316 \\
+\quad TransH & 0.294 & 0.325 & 0.276 & 0.227 & 0.186 & 0.153 & 0.505 & 0.499 & 0.528 & 0.405 & 0.337 & 0.198 \\
+\quad RotatE & 0.924 & 0.993 & 0.994 & 0.993 & 0.990 & 0.984 & 0.970 & 0.996 & 0.993 & 0.994 & 0.991 & 0.987 \\
+\quad MuRE & 0.985 & 0.996 & 0.996 & 0.996 & 0.994 & 0.993 & 0.994 & 0.996 & 0.995 & 0.994 & 0.993 & 0.994 \\
+\quad ComplEx & 0.819 & 0.972 & 0.989 & 0.989 & 0.989 & 0.985 & 0.883 & 0.967 & 0.980 & 0.985 & 0.987 & 0.977 \\
+\midrule
+\multicolumn{13}{c}{\emph{Flip-triangulation}} \\
+\quad TransE & 0.234 & 0.252 & 0.215 & 0.212 & 0.183 & 0.149 & 0.261 & 0.257 & 0.231 & 0.209 & 0.186 & 0.152 \\
+\quad TransH & 0.166 & 0.156 & 0.156 & 0.117 & 0.088 & 0.044 & 0.212 & 0.205 & 0.192 & 0.154 & 0.122 & 0.072 \\
+\quad RotatE & 0.598 & 0.890 & 0.971 & 0.983 & 0.986 & 0.986 & 0.742 & 0.931 & 0.981 & 0.986 & 0.985 & 0.985 \\
+\quad MuRE & 0.845 & 0.997 & 0.997 & 0.997 & 0.996 & 0.996 & 0.930 & 0.997 & 0.997 & 0.997 & 0.996 & 0.994 \\
+\quad ComplEx & 0.386 & 0.874 & 0.981 & 0.990 & 0.992 & 0.989 & 0.553 & 0.918 & 0.969 & 0.973 & 0.976 & 0.979 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Realization Hits@1 across the sweep of Table~\ref{tab:sup-capacity-ns50} under KvsAll, mean over five seeds.}
+\label{tab:sup-capacity-kva}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{6}{c}{$300$ epochs} & \multicolumn{6}{c}{$600$ epochs} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-13}
+Model & $16$ & $32$ & $64$ & $128$ & $256$ & $512$ & $16$ & $32$ & $64$ & $128$ & $256$ & $512$ \\
+\midrule
+\multicolumn{13}{c}{\emph{Apollonian}} \\
+\quad TransE & 0.622 & 0.659 & 0.658 & 0.652 & 0.646 & 0.640 & 0.643 & 0.658 & 0.657 & 0.653 & 0.653 & 0.642 \\
+\quad TransH & 0.645 & 0.662 & 0.646 & 0.604 & 0.490 & 0.327 & 0.657 & 0.667 & 0.645 & 0.563 & 0.440 & 0.296 \\
+\quad RotatE & 0.469 & 0.920 & 0.959 & 0.965 & 0.967 & 0.969 & 0.810 & 0.943 & 0.964 & 0.968 & 0.969 & 0.971 \\
+\quad MuRE & 0.922 & 0.991 & 0.992 & 0.993 & 0.993 & 0.992 & 0.959 & 0.992 & 0.992 & 0.992 & 0.992 & 0.992 \\
+\quad ComplEx & 0.591 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.647 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\midrule
+\multicolumn{13}{c}{\emph{Grid}} \\
+\quad TransE & 0.855 & 0.897 & 0.894 & 0.886 & 0.880 & 0.874 & 0.895 & 0.900 & 0.896 & 0.889 & 0.885 & 0.884 \\
+\quad TransH & 0.980 & 0.980 & 0.971 & 0.964 & 0.946 & 0.903 & 0.986 & 0.985 & 0.978 & 0.959 & 0.917 & 0.867 \\
+\quad RotatE & 0.571 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.946 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\quad MuRE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\quad ComplEx & 0.999 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\midrule
+\multicolumn{13}{c}{\emph{Flip-triangulation}} \\
+\quad TransE & 0.646 & 0.691 & 0.675 & 0.656 & 0.646 & 0.638 & 0.675 & 0.693 & 0.684 & 0.668 & 0.663 & 0.642 \\
+\quad TransH & 0.715 & 0.697 & 0.690 & 0.640 & 0.506 & 0.283 & 0.733 & 0.716 & 0.699 & 0.638 & 0.480 & 0.320 \\
+\quad RotatE & 0.538 & 0.986 & 0.998 & 0.999 & 0.999 & 0.999 & 0.909 & 0.995 & 0.999 & 0.999 & 0.999 & 0.999 \\
+\quad MuRE & 0.952 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.989 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\quad ComplEx & 0.594 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.710 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{What separates MuRE from TransE, decomposed: realization Hits@1 with the relation scaling $\mathbf{S}_r$ frozen to one, which aligns MuRE's relation map exactly with TransE's and leaves the per-entity biases as the only difference; with those biases additionally zeroed; and with them tied to one shared scalar. Five seeds. The frozen model still clears TransE on every cyclic family, so the biases and not the scaling carry more than half of the advantage; the tied-bias share column gives the fraction of the full bias table's benefit that the shared scalar recovers, whose median across the seven families is $87\%$.}
+\label{tab:sup-mure}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Family & MuRE & \makecell[b]{frozen $\mathbf{S}_r$\\ full bias} & \makecell[b]{frozen $\mathbf{S}_r$\\ tied bias} & \makecell[b]{frozen $\mathbf{S}_r$\\ zero bias} & \makecell[b]{tied share of\\ bias advantage} & TransE \\
+\midrule
+Tree & 0.998\std{0.002} & 0.995\std{0.003} & 0.996\std{0.002} & 0.981\std{0.002} & 109\% & 0.994\std{0.003} \\
+Series--parallel & 1.000\std{0.000} & 0.982\std{0.002} & 0.977\std{0.001} & 0.609\std{0.010} & 99\% & 0.969\std{0.001} \\
+Outerplanar & 0.979\std{0.003} & 0.806\std{0.007} & 0.746\std{0.010} & 0.359\std{0.012} & 86\% & 0.701\std{0.010} \\
+Bipartite & 0.996\std{0.002} & 0.744\std{0.006} & 0.642\std{0.014} & 0.310\std{0.011} & 76\% & 0.561\std{0.009} \\
+Grid & 0.996\std{0.001} & 0.898\std{0.004} & 0.804\std{0.015} & 0.194\std{0.008} & 87\% & 0.443\std{0.012} \\
+Flip-triangulation & 0.997\std{0.001} & 0.800\std{0.008} & 0.728\std{0.009} & 0.063\std{0.005} & 90\% & 0.252\std{0.004} \\
+Apollonian & 0.973\std{0.003} & 0.681\std{0.007} & 0.465\std{0.015} & 0.155\std{0.007} & 59\% & 0.303\std{0.012} \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{The symmetric-pair constraint, isolated: Hits@1 on the symmetric triples under the shared and the split labeling of the same pair, five seeds. Each cell is regenerated with a symmetric relation placed on $5\%$ of its edges; the \emph{shared} labeling stores both directions under one relation, so the two-step closed walk forces $2\mathbf{r} = \boldsymbol{\varepsilon}_{e_1} + \boldsymbol{\varepsilon}_{e_2}$ and pins the relation vector to the residual scale, and the \emph{split} labeling gives the two directions distinct labels, turning a self-inverse demand into an ordinary inverse pair. The translational models collapse under the shared label on every family, the acyclic tree included, where the constraint arrives entirely through the shared label; the four other models are unaffected.}
+\label{tab:sup-symsplit}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{TransE} & \multicolumn{2}{c}{TransH} & \multicolumn{2}{c}{RotatE} & \multicolumn{2}{c}{MuRE} & \multicolumn{2}{c}{DistMult} & \multicolumn{2}{c}{ComplEx} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Family & shared & split & shared & split & shared & split & shared & split & shared & split & shared & split \\
+\midrule
+Tree & 0.137 & 1.000 & 0.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.986 & 0.994 & 0.993 \\
+Series--parallel & 0.010 & 0.944 & 0.009 & 0.831 & 0.838 & 0.998 & 0.996 & 0.994 & 0.860 & 0.858 & 0.861 & 0.911 \\
+Outerplanar & 0.027 & 0.987 & 0.000 & 0.992 & 0.859 & 0.997 & 1.000 & 1.000 & 0.997 & 0.978 & 0.997 & 0.996 \\
+Bipartite & 0.000 & 0.985 & 0.000 & 0.962 & 0.978 & 1.000 & 1.000 & 0.999 & 1.000 & 0.993 & 0.998 & 0.999 \\
+Grid & 0.000 & 0.992 & 0.000 & 0.962 & 0.978 & 1.000 & 0.999 & 1.000 & 0.999 & 0.967 & 1.000 & 0.999 \\
+Flip-triangulation & 0.000 & 0.895 & 0.000 & 0.587 & 0.767 & 0.996 & 1.000 & 0.998 & 0.990 & 0.972 & 0.988 & 0.987 \\
+Apollonian & 0.000 & 0.812 & 0.000 & 0.698 & 0.831 & 0.963 & 1.000 & 0.997 & 0.990 & 0.964 & 0.986 & 0.983 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Full-graph realization on the three road networks, with the seed standard deviations beneath; the means are Table~8 of the main paper. TransE and TransH reach at least $0.899$ Hits@10 on every city while never exceeding $0.024$ Hits@1, so the true answer is retrieved and then ranked below something; Table~\ref{tab:sup-road-selfcand} names what.}
+\label{tab:sup-cities}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Berlin} & \multicolumn{4}{c}{Paris} & \multicolumn{4}{c}{Rome} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Model & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 & MRR & H@1 & H@3 & H@10 \\
+\midrule
+TransE & 0.390 & 0.003 & 0.747 & 0.990 & 0.386 & 0.024 & 0.708 & 0.994 & 0.351 & 0.004 & 0.632 & 0.963 \\
+TransH & 0.388 & 0.004 & 0.742 & 0.965 & 0.410 & 0.021 & 0.782 & 0.985 & 0.350 & 0.003 & 0.650 & 0.899 \\
+RotatE & 0.958 & 0.924 & 0.992 & 0.999 & 0.987 & 0.977 & 0.997 & 1.000 & 0.950 & 0.910 & 0.989 & 0.997 \\
+MuRE & 0.966 & 0.934 & 0.999 & 1.000 & 0.880 & 0.767 & 0.999 & 1.000 & 0.907 & 0.822 & 0.997 & 0.999 \\
+DistMult & 0.940 & 0.894 & 0.986 & 0.997 & 0.845 & 0.715 & 0.986 & 0.997 & 0.848 & 0.742 & 0.955 & 0.993 \\
+ComplEx & 0.955 & 0.923 & 0.986 & 0.997 & 0.963 & 0.937 & 0.988 & 0.997 & 0.890 & 0.823 & 0.952 & 0.990 \\
+\midrule
+\multicolumn{13}{c}{\emph{seed standard deviation}} \\
+\quad TransE & 0.001 & 0.000 & 0.003 & 0.001 & 0.001 & 0.001 & 0.005 & 0.001 & 0.001 & 0.001 & 0.001 & 0.001 \\
+\quad TransH & 0.002 & 0.000 & 0.005 & 0.002 & 0.003 & 0.002 & 0.008 & 0.003 & 0.001 & 0.001 & 0.003 & 0.001 \\
+\quad RotatE & 0.027 & 0.051 & 0.002 & 0.000 & 0.002 & 0.005 & 0.000 & 0.000 & 0.005 & 0.010 & 0.001 & 0.000 \\
+\quad MuRE & 0.000 & 0.001 & 0.000 & 0.000 & 0.002 & 0.003 & 0.000 & 0.000 & 0.001 & 0.001 & 0.000 & 0.000 \\
+\quad DistMult & 0.002 & 0.003 & 0.001 & 0.001 & 0.001 & 0.002 & 0.001 & 0.001 & 0.005 & 0.008 & 0.004 & 0.001 \\
+\quad ComplEx & 0.005 & 0.009 & 0.002 & 0.001 & 0.006 & 0.009 & 0.002 & 0.001 & 0.012 & 0.017 & 0.009 & 0.003 \\
+\bottomrule
+\end{tabular}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+
+
+\end{document}

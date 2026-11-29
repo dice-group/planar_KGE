@@ -1,0 +1,17 @@
+# tab:sup-cities (supp)
+"# Full-graph realization on the three road networks, with the seed standard deviations beneath. The means are Table 8 of the main paper. TransE and TransH reach at least 0.899 Hits@10 on every city while never exceeding 0.024 Hits@1, so the true answer is retrieved and then ranked below something; Table tab:sup-road-selfcand names what. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+,Berlin,Paris,Rome
+Model,MRR,H@1,H@3,H@10,MRR,H@1,H@3,H@10,MRR,H@1,H@3,H@10
+TransE,0.390,0.003,0.747,0.990,0.386,0.024,0.708,0.994,0.351,0.004,0.632,0.963
+TransH,0.388,0.004,0.742,0.965,0.410,0.021,0.782,0.985,0.350,0.003,0.650,0.899
+RotatE,0.958,0.924,0.992,0.999,0.987,0.977,0.997,1.000,0.950,0.910,0.989,0.997
+MuRE,0.966,0.934,0.999,1.000,0.880,0.767,0.999,1.000,0.907,0.822,0.997,0.999
+DistMult,0.940,0.894,0.986,0.997,0.845,0.715,0.986,0.997,0.848,0.742,0.955,0.993
+ComplEx,0.955,0.923,0.986,0.997,0.963,0.937,0.988,0.997,0.890,0.823,0.952,0.990
+multicolumn13@lseed standard deviation
+TransE,0.001,0.000,0.003,0.001,0.001,0.001,0.005,0.001,0.001,0.001,0.001,0.001
+TransH,0.002,0.000,0.005,0.002,0.003,0.002,0.008,0.003,0.001,0.001,0.003,0.001
+RotatE,0.027,0.051,0.002,0.000,0.002,0.005,0.000,0.000,0.005,0.010,0.001,0.000
+MuRE,0.000,0.001,0.000,0.000,0.002,0.003,0.000,0.000,0.001,0.001,0.000,0.000
+DistMult,0.002,0.003,0.001,0.001,0.001,0.002,0.001,0.001,0.005,0.008,0.004,0.001
+ComplEx,0.005,0.009,0.002,0.001,0.006,0.009,0.002,0.001,0.012,0.017,0.009,0.003

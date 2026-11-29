@@ -1,0 +1,10 @@
+# tab:sup-mure (supp)
+"# What separates MuRE from TransE, decomposed. Freezing the relation scaling S_r to one aligns MuRE's relation map exactly with TransE's, leaving the per-entity biases as the only difference; the frozen model still clears TransE on every cyclic family, so the biases and not the scaling carry more than half of MuRE's advantage. Replacing every entity's head and tail bias with a single shared scalar (the tied-bias arm) recovers most of what the full bias table buys over the zero-bias model, and the share column gives that fraction, whose median across the seven families is 87%. A per-entity popularity prior does not account for the biases. Five seeds, realization Hits@1."
+Family,MuRE,frozen S_r full bias,frozen S_r tied bias,frozen S_r zero bias,tied share of bias advantage,TransE
+Tree,0.998 +- 0.002,0.995 +- 0.003,0.996 +- 0.002,0.981 +- 0.002,109%,0.994 +- 0.003
+Series--parallel,1.000 +- 0.000,0.982 +- 0.002,0.977 +- 0.001,0.609 +- 0.010,99%,0.969 +- 0.001
+Outerplanar,0.979 +- 0.003,0.806 +- 0.007,0.746 +- 0.010,0.359 +- 0.012,86%,0.701 +- 0.010
+Bipartite,0.996 +- 0.002,0.744 +- 0.006,0.642 +- 0.014,0.310 +- 0.011,76%,0.561 +- 0.009
+Grid,0.996 +- 0.001,0.898 +- 0.004,0.804 +- 0.015,0.194 +- 0.008,87%,0.443 +- 0.012
+Flip-triangulation,0.997 +- 0.001,0.800 +- 0.008,0.728 +- 0.009,0.063 +- 0.005,90%,0.252 +- 0.004
+Apollonian,0.973 +- 0.003,0.681 +- 0.007,0.465 +- 0.015,0.155 +- 0.007,59%,0.303 +- 0.012

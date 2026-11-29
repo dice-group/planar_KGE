@@ -1,0 +1,236 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+\usepackage{booktabs}
+\usepackage[T1]{fontenc}
+\pdfgentounicode=1
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{tabularx}
+\let\Bbbk\relax
+\usepackage{amssymb}
+\usepackage{makecell}
+\usepackage{hyperref}
+\usepackage{xspace}
+\usepackage{xcolor,float}
+\usepackage{enumitem}
+
+% This supplement is almost entirely floats, so LaTeX's defaults -- which
+% reserve a fifth of every page for text and refuse to open a float page for
+% anything under half full -- leave one table per page. Let a page be all
+% floats and let several share it.
+\setcounter{topnumber}{6}
+\setcounter{bottomnumber}{4}
+\setcounter{totalnumber}{8}
+\setcounter{dbltopnumber}{6}
+\renewcommand{\topfraction}{1.0}
+\renewcommand{\bottomfraction}{1.0}
+\renewcommand{\dbltopfraction}{1.0}
+\renewcommand{\textfraction}{0.0}
+\renewcommand{\floatpagefraction}{0.0}
+\renewcommand{\dblfloatpagefraction}{0.0}
+
+% Captions here are long by design -- each table has to be readable without
+% the main paper in hand -- so set them one size down and tighten the gaps
+% between stacked floats, which is where the remaining whitespace was.
+\captionsetup{font=footnotesize}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+
+\newcommand{\std}[1]{{\tiny$\pm$#1}}
+\newcommand{\relations}{\mathcal{R}}
+\newcommand{\scoreFunc}{\phi}
+
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\begin{document}
+
+
+\title{Additional Results\\ Knowledge Graph Embeddings Under Planar
+Structural Constraints: A Controlled Study}
+
+\maketitle
+
+\section{What this document is}
+
+These are measurements on the same cells, under the same training
+configuration, that no claim in the paper or its supplementary material rests
+on. They are released with the code so the runs on disk are not lost, and
+nothing in the paper depends on them.
+
+\begin{itemize}[leftmargin=1.1em,itemsep=2pt,topsep=3pt,parsep=0pt]
+\item \textbf{Self-adversarial negative sampling}
+(Tables~\ref{tab:sup-adversarial}--\ref{tab:sup-adversarial-delta}). A full
+$7 \times 6$ grid crossed with the reserved slot. The paper never uses
+self-adversarial weighting, so this measures a technique it does not adopt.
+The result is negative: the weighting does not repair the translational
+deficit, and it costs the two bilinear models accuracy on the acyclic control.
+\item \textbf{Held-out link prediction on the seven planar families}
+(Table~\ref{tab:sup-genload}). Section~4.4 of the paper explains why no planar
+family can vary $\beta$ at a fixed edge count and moves to chorded rings for
+its held-out evidence, so this split is not the paper's control. It is
+reported here because the entailed slice reproduces the realization ordering.
+\item \textbf{The acyclic frequency controls}
+(Tables~\ref{tab:sup-acycE} to \ref{tab:sup-acycinv}). Three tree sweeps,
+matched to Apollonian on edge count, on vertex count, and with the inverse and
+cardinality labeling passes restored. Table~3 of the paper prints the
+edge-matched contrast at seven of the thirteen vocabularies for TransE, while
+these give all thirteen for the four models the control was run on, together
+with the two further tree controls the paper describes in a sentence apiece.
+\end{itemize}
+
+The conventions of the supplementary material carry over: five seeds, the base
+training configuration, and each caption naming what the numbers are.
+
+
+\begin{table*}[tbh]
+\centering
+\caption{Acyclic frequency control. Edge-matched tree ($|V| = 2995$, $|E| = 2994$). Realization Hits@1, mean over five seeds. The skeleton is a tree, so $\beta = 0$ at every column and relation frequency is the only quantity the sweep moves. Each edge carries one triple, with no reflexive triple and no inverse pair, so no closed walk carries a nonzero signed multiplicity on any relation at all. The Apollonian block repeats the same $|E|/|\relations|$ grid on a cyclic skeleton and is the contrast of Table~3 of the main paper. MuRE and DistMult were not run on this control. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's $\gamma = 4$, as in the main paper.}
+\label{tab:sup-acycE}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrrrr@{}}
+\toprule
+$|\relations|$ & 8 & 10 & 13 & 19 & 30 & 50 & 85 & 145 & 255 & 455 & 805 & 1505 & 2398 \\
+$|E|/|\relations|$ & 374.2 & 299.4 & 230.3 & 157.6 & 99.8 & 59.9 & 35.2 & 20.6 & 11.7 & 6.6 & 3.7 & 2.0 & 1.2 \\
+\midrule
+TransE & 1.000 & 0.999 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+TransH & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+RotatE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+ComplEx & 0.997 & 0.998 & 0.998 & 0.997 & 0.997 & 0.996 & 0.995 & 0.994 & 0.993 & 0.992 & 0.990 & 0.989 & 0.977 \\
+\midrule
+\multicolumn{14}{@{}l}{\emph{Apollonian at the same $|E|/|\relations|$ grid ($\beta = 1995$)}} \\
+TransE & 0.158 & 0.194 & 0.214 & 0.252 & 0.288 & 0.357 & 0.448 & 0.585 & 0.740 & 0.829 & 0.858 & 0.908 & 0.939 \\
+TransH & 0.123 & 0.140 & 0.171 & 0.244 & 0.315 & 0.424 & 0.581 & 0.745 & 0.831 & 0.861 & 0.881 & 0.888 & 0.896 \\
+\bottomrule
+\end{tabular}
+}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Acyclic frequency control. Vertex-matched tree ($|V| = 1000$, $|E| = 999$). Realization Hits@1, mean over five seeds. The skeleton is a tree, so $\beta = 0$ at every column and relation frequency is the only quantity the sweep moves. Each edge carries one triple, with no reflexive triple and no inverse pair, so no closed walk carries a nonzero signed multiplicity on any relation at all. MuRE and DistMult were not run on this control. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's $\gamma = 4$, as in the main paper.}
+\label{tab:sup-acycV}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+$|\relations|$ & 3 & 4 & 6 & 10 & 17 & 28 & 48 & 85 & 152 & 269 & 502 & 800 \\
+$|E|/|\relations|$ & 333.0 & 249.8 & 166.5 & 99.9 & 58.8 & 35.7 & 20.8 & 11.8 & 6.6 & 3.7 & 2.0 & 1.2 \\
+\midrule
+TransE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+TransH & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+RotatE & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+ComplEx & 0.999 & 0.999 & 0.999 & 0.999 & 0.998 & 0.999 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}
+}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table}[tbh]
+\centering
+\caption{Acyclic frequency control. Edge-matched tree with the inverse and cardinality passes restored. Realization Hits@1, mean over five seeds. The skeleton is a tree, so $\beta = 0$ at every column and relation frequency is the only quantity the sweep moves. This control restores the inverse and cardinality labeling passes, so the two-step closed walks of its inverse pairs are present, and they cost the translational models a uniform $0.004$--$0.009$ with no trend across the vocabulary range. MuRE and DistMult were not run on this control. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's $\gamma = 4$, as in the main paper.}
+\label{tab:sup-acycinv}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+$|\relations|$ & 16 & 27 & 47 & 84 & 151 & 268 & 501 & 799 \\
+$|E|/|\relations|$ & 62.4 & 37.0 & 21.3 & 11.9 & 6.6 & 3.7 & 2.0 & 1.3 \\
+\midrule
+TransE & 0.994 & 0.995 & 0.996 & 0.996 & 0.994 & 0.996 & 0.996 & 0.994 \\
+TransH & 0.991 & 0.991 & 0.994 & 0.992 & 0.994 & 0.994 & 0.993 & 0.994 \\
+RotatE & 1.000 & 0.999 & 0.998 & 0.998 & 0.998 & 0.997 & 0.997 & 0.998 \\
+ComplEx & 0.962 & 0.972 & 0.967 & 0.971 & 0.965 & 0.960 & 0.948 & 0.949 \\
+\bottomrule
+\end{tabular}
+}
+\renewcommand{\arraystretch}{1}
+\end{table}
+
+\begin{table*}[tbh]
+\centering
+\caption{Standard train/test split on the seven families, five seeds. $n$ is the size of the held-out set and $n^{\dagger}$ the size of its entailed slice. The pooled H@1 and H@10 columns are dominated by the unentailed background and cardinality triples, which no rule in the generator recovers, so they read as a floor. H@1$^{\dagger}$ is the entailed slice, the inverse triples whose partner is pinned into training and which the closed-walk constraint therefore governs, and it reproduces the realization ordering of the supplementary material down to the inversion between the two triangulated families. Every tree edge is a bridge, so a connectivity-preserving split can withhold nothing but the inverse partners, and the tree row's two H@1 columns coincide. TransH is read from its own base runs here, since no $\gamma = 4$ version of this split exists.}
+\label{tab:sup-genload}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrrrrrrrrrrr@{}}
+\toprule
+& & & \multicolumn{3}{c}{TransE} & \multicolumn{3}{c}{TransH} & \multicolumn{3}{c}{RotatE} & \multicolumn{3}{c}{MuRE} & \multicolumn{3}{c}{DistMult} & \multicolumn{3}{c}{ComplEx} \\
+\cmidrule(lr){4-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12} \cmidrule(lr){13-15} \cmidrule(lr){16-18} \cmidrule(lr){19-21}
+Family & $n$ & $n^{\dagger}$ & H@1 & H@1$^{\dagger}$ & H@10 & H@1 & H@1$^{\dagger}$ & H@10 & H@1 & H@1$^{\dagger}$ & H@10 & H@1 & H@1$^{\dagger}$ & H@10 & H@1 & H@1$^{\dagger}$ & H@10 & H@1 & H@1$^{\dagger}$ & H@10 \\
+\midrule
+Tree & 30 & 30 & 1.000 & 1.000 & 1.000 & 0.717 & 0.717 & 0.953 & 1.000 & 1.000 & 1.000 & 0.533 & 0.533 & 0.677 & 0.840 & 0.840 & 0.950 & 0.840 & 0.840 & 0.973 \\
+Series--parallel & 230 & 30 & 0.148 & 1.000 & 0.522 & 0.159 & 0.720 & 0.408 & 0.184 & 1.000 & 0.263 & 0.168 & 0.693 & 0.216 & 0.136 & 0.977 & 0.163 & 0.132 & 0.990 & 0.154 \\
+Outerplanar & 230 & 30 & 0.131 & 1.000 & 0.513 & 0.100 & 0.760 & 0.394 & 0.177 & 1.000 & 0.412 & 0.113 & 0.623 & 0.235 & 0.125 & 0.950 & 0.143 & 0.127 & 0.960 & 0.139 \\
+Bipartite & 230 & 30 & 0.122 & 0.937 & 0.335 & 0.137 & 0.850 & 0.340 & 0.193 & 0.997 & 0.357 & 0.136 & 0.593 & 0.264 & 0.153 & 0.927 & 0.278 & 0.157 & 0.980 & 0.256 \\
+Grid & 230 & 30 & 0.153 & 0.853 & 0.465 & 0.129 & 0.727 & 0.411 & 0.190 & 0.997 & 0.356 & 0.142 & 0.753 & 0.226 & 0.132 & 0.877 & 0.218 & 0.149 & 0.983 & 0.227 \\
+Flip-triangulation & 230 & 30 & 0.073 & 0.547 & 0.623 & 0.040 & 0.260 & 0.500 & 0.150 & 0.957 & 0.554 & 0.100 & 0.673 & 0.180 & 0.124 & 0.943 & 0.149 & 0.127 & 0.960 & 0.137 \\
+Apollonian & 230 & 30 & 0.076 & 0.583 & 0.559 & 0.045 & 0.340 & 0.473 & 0.153 & 0.847 & 0.493 & 0.101 & 0.520 & 0.215 & 0.121 & 0.860 & 0.179 & 0.122 & 0.900 & 0.160 \\
+\bottomrule
+\end{tabular}
+}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{Self-adversarial negative sampling crossed with the reserved slot: realization Hits@1 at every combination, five seeds. Self-adversarial weighting replaces each negative's uniform $1/k$ contribution to the loss with $\mathrm{softmax}(\alpha\, \scoreFunc)$ over that positive's own $k$ negatives, taken from the model's current scores and detached, at $\alpha = 1.0$ and RotatE's convention of equal total weight on the positive and negative terms. It changes how much each drawn negative counts, and the reserved slot of the supplementary material changes which entities are drawn, so the two compose. U is uniform sampling and R reserves one of the fifty slots for the query's own entity; the $\alpha$ superscript marks the adversarially weighted loss. Differences are in Table~\ref{tab:sup-adversarial-delta}. TransH is at the dicee default score offset in all four columns, since no adversarial $\gamma = 4$ grid exists.}
+\label{tab:sup-adversarial}
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrrrrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{TransE} & \multicolumn{4}{c}{TransH} & \multicolumn{4}{c}{RotatE} & \multicolumn{4}{c}{MuRE} & \multicolumn{4}{c}{DistMult} & \multicolumn{4}{c}{ComplEx} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13} \cmidrule(lr){14-17} \cmidrule(lr){18-21} \cmidrule(lr){22-25}
+Family & U & U$^{\alpha}$ & R & R$^{\alpha}$ & U & U$^{\alpha}$ & R & R$^{\alpha}$ & U & U$^{\alpha}$ & R & R$^{\alpha}$ & U & U$^{\alpha}$ & R & R$^{\alpha}$ & U & U$^{\alpha}$ & R & R$^{\alpha}$ & U & U$^{\alpha}$ & R & R$^{\alpha}$ \\
+\midrule
+Tree & 0.994 & 0.991 & 0.999 & 0.994 & 0.994 & 0.993 & 0.996 & 0.996 & 0.999 & 0.992 & 0.999 & 0.995 & 0.997 & 0.995 & 0.997 & 0.994 & 0.967 & 0.939 & 0.962 & 0.954 & 0.968 & 0.899 & 0.962 & 0.919 \\
+Series--parallel & 0.969 & 0.968 & 0.952 & 0.943 & 0.966 & 0.945 & 0.978 & 0.972 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.985 & 0.985 & 0.984 & 0.984 & 0.999 & 1.000 & 1.000 & 1.000 \\
+Outerplanar & 0.706 & 0.729 & 0.843 & 0.804 & 0.530 & 0.435 & 0.814 & 0.786 & 0.971 & 0.982 & 0.997 & 0.994 & 0.979 & 0.978 & 0.982 & 0.978 & 0.921 & 0.918 & 0.917 & 0.913 & 0.960 & 0.949 & 0.949 & 0.948 \\
+Bipartite & 0.562 & 0.564 & 0.766 & 0.734 & 0.506 & 0.393 & 0.714 & 0.655 & 0.975 & 0.983 & 0.989 & 0.992 & 0.995 & 0.992 & 0.995 & 0.993 & 0.921 & 0.910 & 0.919 & 0.910 & 0.975 & 0.952 & 0.971 & 0.957 \\
+Grid & 0.478 & 0.561 & 0.831 & 0.794 & 0.310 & 0.251 & 0.705 & 0.649 & 0.991 & 0.991 & 0.999 & 0.995 & 0.996 & 0.994 & 0.996 & 0.995 & 0.976 & 0.964 & 0.974 & 0.972 & 0.972 & 0.962 & 0.973 & 0.960 \\
+Flip-triangulation & 0.252 & 0.315 & 0.736 & 0.752 & 0.152 & 0.088 & 0.499 & 0.411 & 0.887 & 0.954 & 0.982 & 0.986 & 0.996 & 0.995 & 0.996 & 0.993 & 0.902 & 0.921 & 0.862 & 0.880 & 0.892 & 0.914 & 0.869 & 0.867 \\
+Apollonian & 0.297 & 0.299 & 0.700 & 0.704 & 0.150 & 0.057 & 0.533 & 0.351 & 0.843 & 0.898 & 0.948 & 0.964 & 0.972 & 0.971 & 0.974 & 0.970 & 0.859 & 0.882 & 0.844 & 0.864 & 0.891 & 0.899 & 0.852 & 0.862 \\
+\bottomrule
+\end{tabular}
+}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+
+\begin{table*}[tbh]
+\centering
+\caption{The two differences in Table~\ref{tab:sup-adversarial}, taken per seed over five seeds. $\Delta_{\alpha}$ is what self-adversarial weighting buys under uniform sampling, and $\Delta_{R}^{\alpha}$ is what the reserved slot buys on top of it. Self-adversarial weighting does not repair the translational deficit: it moves TransE by at most $+0.083$ and leaves Apollonian at $0.299$, and TransH falls on every cyclic family, by as much as $0.113$. On the acyclic tree, where no cycle gives either technique anything to repair, it costs ComplEx $0.068$ and DistMult $0.028$; this grid runs the equal-weight convention, which rebalances the positive and negative loss terms as well as redistributing weight within the negatives, so the tree movement is not attributable to the redistribution alone. The reserved slot keeps its full effect under the adversarial loss, at $+0.405$ on Apollonian and $+0.436$ on Flip-triangulation for TransE, which is the shape it has under the unweighted loss.}
+\label{tab:sup-adversarial-delta}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{TransE} & \multicolumn{2}{c}{TransH} & \multicolumn{2}{c}{RotatE} & \multicolumn{2}{c}{MuRE} & \multicolumn{2}{c}{DistMult} & \multicolumn{2}{c}{ComplEx} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Family & $\Delta_{\alpha}$ & $\Delta_{R}^{\alpha}$ & $\Delta_{\alpha}$ & $\Delta_{R}^{\alpha}$ & $\Delta_{\alpha}$ & $\Delta_{R}^{\alpha}$ & $\Delta_{\alpha}$ & $\Delta_{R}^{\alpha}$ & $\Delta_{\alpha}$ & $\Delta_{R}^{\alpha}$ & $\Delta_{\alpha}$ & $\Delta_{R}^{\alpha}$ \\
+\midrule
+Tree & $-0.003$ & $+0.003$ & $-0.002$ & $+0.003$ & $-0.006$ & $+0.003$ & $-0.002$ & $-0.002$ & $-0.028$ & $+0.015$ & $-0.068$ & $+0.019$ \\
+Series--parallel & $-0.001$ & $-0.025$ & $-0.021$ & $+0.027$ & $+0.000$ & $-0.000$ & $-0.000$ & $+0.000$ & $+0.000$ & $-0.001$ & $+0.001$ & $-0.000$ \\
+Outerplanar & $+0.024$ & $+0.075$ & $-0.095$ & $+0.352$ & $+0.012$ & $+0.011$ & $-0.002$ & $+0.001$ & $-0.003$ & $-0.005$ & $-0.011$ & $-0.001$ \\
+Bipartite & $+0.002$ & $+0.170$ & $-0.113$ & $+0.262$ & $+0.008$ & $+0.009$ & $-0.003$ & $+0.001$ & $-0.011$ & $+0.000$ & $-0.023$ & $+0.005$ \\
+Grid & $+0.083$ & $+0.233$ & $-0.059$ & $+0.398$ & $-0.000$ & $+0.004$ & $-0.002$ & $+0.001$ & $-0.012$ & $+0.008$ & $-0.010$ & $-0.002$ \\
+Flip-triangulation & $+0.063$ & $+0.436$ & $-0.064$ & $+0.323$ & $+0.067$ & $+0.032$ & $-0.001$ & $-0.002$ & $+0.019$ & $-0.042$ & $+0.022$ & $-0.047$ \\
+Apollonian & $+0.003$ & $+0.405$ & $-0.093$ & $+0.295$ & $+0.055$ & $+0.066$ & $-0.002$ & $-0.000$ & $+0.023$ & $-0.018$ & $+0.008$ & $-0.037$ \\
+\bottomrule
+\end{tabular}
+}
+\renewcommand{\arraystretch}{1}
+\end{table*}
+\clearpage
+\end{document}

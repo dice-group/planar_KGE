@@ -1,0 +1,11 @@
+# tab:sup-negsample-H10 (supp)
+"# Reserving one of the fifty negative slots for the query's own entity: realization Hits@10 under the uniform sampler and under the intervention, with the paired difference. Each sampler is trained separately and the difference is taken per seed before averaging, so the uniform arm is the intervention's own control and reproduces Table tab:sup-realization to within seed noise. Hits@10 barely moves anywhere, including on the families where Hits@1 rises by up to 0.487. The true answer was therefore already retrieved before the fix, and the reserved slot moves it past the self-candidate inside the set the model already returns. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+,TransE,TransH,RotatE,MuRE,DistMult,ComplEx
+Family,unif.,res.,,unif.,res.,,unif.,res.,,unif.,res.,,unif.,res.,,unif.,res.,
+Tree,1.000,1.000,+0.000,0.998,0.999,+0.001,1.000,1.000,-0.000,0.999,1.000,+0.000,0.988,0.989,+0.001,0.988,0.988,-0.000
+Series--parallel,1.000,1.000,+0.000,1.000,1.000,+0.000,1.000,1.000,+0.000,1.000,1.000,+0.000,1.000,1.000,+0.000,1.000,1.000,+0.000
+Outerplanar,0.998,0.989,-0.009,0.997,0.988,-0.009,1.000,1.000,+0.000,1.000,1.000,-0.000,0.990,0.990,-0.000,0.990,0.990,-0.000
+Bipartite,0.977,0.975,-0.002,0.995,0.992,-0.002,0.997,0.998,+0.001,1.000,1.000,+0.000,0.993,0.993,-0.000,0.994,0.995,+0.000
+Grid,0.999,0.999,-0.000,0.996,0.997,+0.002,1.000,1.000,-0.000,0.999,0.999,-0.000,0.995,0.995,-0.000,0.995,0.994,-0.001
+Flip-triangulation,0.998,0.996,-0.002,0.997,0.995,-0.002,1.000,1.000,-0.000,0.999,0.999,-0.000,0.994,0.995,+0.000,0.994,0.994,+0.001
+Apollonian,0.959,0.959,+0.000,0.992,0.975,-0.017,0.989,0.989,+0.000,0.999,0.999,+0.000,0.991,0.991,+0.001,0.994,0.994,-0.001

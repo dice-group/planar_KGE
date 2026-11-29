@@ -1,0 +1,8 @@
+# tab:sup-acycV (extra)
+"# Acyclic frequency control. Vertex-matched tree (|V| = 1000, |E| = 999). Realization Hits@1, mean over five seeds. The skeleton is a tree, so = 0 at every column and relation frequency is the only quantity the sweep moves. Each edge carries one triple, with no reflexive triple and no inverse pair, so no closed walk carries a nonzero signed multiplicity on any relation at all. MuRE and DistMult were not run on this control. All models run at their dicee defaults, except TransH, which ships with no additive score offset and is given TransE's = 4, as in the main paper."
+||,3,4,6,10,17,28,48,85,152,269,502,800
+|E|/||,333.0,249.8,166.5,99.9,58.8,35.7,20.8,11.8,6.6,3.7,2.0,1.2
+TransE,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+TransH,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+RotatE,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000
+ComplEx,0.999,0.999,0.999,0.999,0.998,0.999,1.000,1.000,1.000,1.000,1.000,1.000

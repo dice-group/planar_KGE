@@ -46,3 +46,7 @@ CLAUDE.md
 # keep them on disk locally, not in git.
 Evaluation_of_KGE_algorithms_using_Planar_Graphs-1.pdf
 Supplementary_Material.pdf
+
+# Manuscript build products
+paper/build/
+paper/*.pdf

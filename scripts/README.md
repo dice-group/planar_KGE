@@ -8,12 +8,12 @@ time -- several reuse generated data or checkpoints from an earlier script
 `notebooks/analysis.ipynb`, one section per script; the scripts themselves
 only generate and train.
 
-Three environment variables:
+Environment variables:
 
 | Variable | Default | What it does |
 |---|---|---|
 | `JOBS` | `1` | training runs held open at once. They share one GPU, so this trades memory headroom for wall time |
-| `NUM_CORE` | `2` | worker processes per run, and the cap on its compute threads. A small run left to grab every core spends most of its time synchronizing them: the base cell takes 116 s across 24 threads and 25 s across 2 |
+| `NUM_CORE` | `2` | worker count and CPU thread cap for direct run queues; the sweep commands use their default of 2 |
 | `DEVICE` | `auto` | `auto` uses the GPU when one is visible, `cpu`/`gpu` force it. A base-cell run takes ~24 s either way, so on a busy or shared GPU `cpu` costs little |
 | `PYTHON` | `.venv/bin/python` | interpreter |
 
@@ -31,11 +31,16 @@ stopped. Training uses the GPU when one is visible (`main.py --device`).
 | `02_dose_response.sh` | Figure 2 -- Hits@1 vs relation-reuse index β/\|R\| on 4 families |
 | `03_frequency_confound.sh` | Table 3 -- relation frequency as a confound (tree vs Apollonian) |
 | `04_holdout_generalization.sh` | Table 4 -- held-out Hits@1, β∈{1995,900,300} chorded rings |
-| `05_residuals_premise.sh` | Table 5 -- the symmetric-pair sub-experiment; the norms/residuals half is computed from 01's checkpoints in the notebook |
-| `06_subdivision_dial.sh` | Table 6 -- distinct relations per cycle, diverse vs reuse labeling |
+| `05_residuals_premise.sh` | Table 5 and supplement Table 19 -- all seven symmetric-pair families; the norms/residuals half is computed from 01's checkpoints in the notebook |
+| `06_subdivision_dial.sh` | Table 6 and supplement Table 12 -- diverse/reuse subdivision at k=1,2,3 |
 | `07_selfcand_rate.sh` | Figure 4 -- WN18RR training; the base-cell half is computed from 01's checkpoints in the notebook |
 | `08_negsample_intervention.sh` | Table 7 -- reserved-slot negative-sampling intervention (delta against 01's baseline) |
-| `09_capacity.sh` | Capacity/coverage/parameterization sweep (embedding dim, epochs, KvsAll, MuRE ablation) |
+| `09_capacity.sh` | Supplement Tables 3, 16–18 -- capacity, frozen TransH normals, MuRE scaling and bias ablations |
 | `10_realworld_roads.sh` | Table 8 -- Berlin/Paris/Rome road networks |
-| `11_nonplanar_discussion.sh` | Discussion -- matched non-planar control, β=1995 chorded ring (shares data with 04) |
+| `11_nonplanar_discussion.sh` | Supplement Table 2 -- fixed matched random graph in `KGs/nonplanar` |
 | `run_all.sh` | Runs `01`-`11` in order |
+
+`check.py` is a small CPU verification of the parameter controls and checkpoint
+reader. It is independent of the numbered training scripts. Reusing an output
+directory skips existing results: use a fresh directory or `--force` when
+changing a run's configuration. The notebook leaves missing results visible.
