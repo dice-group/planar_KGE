@@ -110,22 +110,6 @@ This trains four small models on the CPU, reloads and evaluates their
 checkpoints, and checks the structure of the non-planar control. It confirms
 that the pipeline works. It does not rerun the paper's experiments.
 
-## Manuscript sources
-
-`paper/` contains LaTeX sources for drafts of the paper (`new.tex`,
-`new_updated.tex`, `new_v3.tex`), the supplement (`supplementary.tex`) and a
-companion document with additional results (`additional_results.tex`). The
-drafts differ from the published camera-ready version. Building them needs
-LaTeX, `latexmk` and the `acmart` class:
-
-```bash
-cd paper
-bash build_papers.sh new new_updated new_v3 supplementary additional_results
-```
-
-The companion document's exploratory training pipelines are not part of the
-numbered scripts.
-
 ## Citation
 
 ```bibtex

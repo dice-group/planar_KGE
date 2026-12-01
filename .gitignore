@@ -38,6 +38,3 @@ docs/
 # package.
 CLAUDE.md
 
-# Manuscript build products
-paper/build/
-paper/*.pdf
