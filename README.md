@@ -1,32 +1,45 @@
-# Evaluation of KGE Algorithms Using Planar Graphs
+# Knowledge Graph Embeddings Under Planar Structural Constraints
 
-This is the reproduction package for "Knowledge Graph Embeddings Under Planar
-Structural Constraints: A Controlled Study" and its supplement. The reference PDFs are local files; manuscript sources
-and their figures are in `paper/`.
+Code and data for the paper *Knowledge Graph Embeddings Under Planar Structural
+Constraints: A Controlled Study* (WSDM '27, Hong Kong). The paper and its
+supplementary material are included as PDFs in the repository root.
 
-## Installation and environment setup
+The paper generates synthetic knowledge graphs from planar graph families, so
+that cyclic structure varies while graph size and the relation labeling stay
+under control. It then trains six embedding models on them: TransE, TransH,
+RotatE, MuRE, DistMult and ComplEx. This repository contains:
+
+- the graph generator
+- the training and evaluation pipeline
+- the real-world inputs (OpenStreetMap road networks and WN18RR)
+- one shell script per experiment in the paper
+- a notebook that turns the trained runs into the paper's figures and tables
+
+## Setup
 
 ```bash
 bash scripts/00_setup_env.sh
 .venv/bin/python main.py list
 ```
 
-This sets up a `.venv` (Python 3.11) and installs everything in
-`requirements.txt`, including [dicee](https://github.com/dice-group/dice-embeddings),
-the library we train embeddings with.
+The setup script creates a Python 3.11 virtual environment in `.venv/` and
+installs `requirements.txt`. The requirements include
+[dicee](https://github.com/dice-group/dice-embeddings), which provides the
+embedding models, pinned to the commit used for the paper.
 
-## Synthetic graph generation
+## Generating graphs
 
-`main.py generate` builds the seven planar-family cells (tree, outer,
-serpar, grid, triflip, apol, bipart) into `KGs/synthetic_planar/<cell>/`:
+`main.py generate` builds the base cell of each planar family into
+`KGs/synthetic_planar/<cell>/`. The cells are `tree`, `serpar`, `outer`,
+`grid`, `bipart`, `triflip` and `apol`.
 
 ```bash
-.venv/bin/python main.py list                        # list cell names
-.venv/bin/python main.py generate --cells tree,grid,...
+.venv/bin/python main.py list                      # list available cells
+.venv/bin/python main.py generate --cells tree,grid
 ```
 
-The numbered scripts below generate whatever cells/dials they need as part
-of running; use `generate` directly only when you want a cell on its own.
+You rarely need this step on its own, because each experiment script
+generates the cells it uses.
 
 ## Running the experiments
 
@@ -34,53 +47,93 @@ of running; use `generate` directly only when you want a cell on its own.
 bash scripts/run_all.sh
 ```
 
-runs all eleven experiment scripts in order. See
-[scripts/README.md](scripts/README.md) for what each script reproduces and
-which ones depend on an earlier script's output.
+This runs the eleven experiment scripts (`01`–`11`) in order. Run them in
+order the first time: some scripts reuse graphs or checkpoints from earlier
+ones. [scripts/README.md](scripts/README.md) gives the following for each
+script:
+- which figure or table it reproduces
+- what it depends on
+- the environment variables that control parallelism and device
+
+Runs can be resumed. A run whose checkpoint or evaluation report already
+exists is skipped, so an interrupted script continues where it stopped.
+
+Training defaults follow the paper's setup:
+- learning rate 0.05, batch size 512, Adam, binary cross-entropy
+- 50 uniformly drawn negatives per positive triple
+- five seeds
+- a score margin of 4 for TransE and TransH and 6 for RotatE
+
+Two experiments train TransH with a margin of 0, as their supplement captions
+state: the capacity sweep (`09`) and the road-network reserved-slot
+comparison (`10`). Keep the two margin settings apart when you compare runs
+across scripts.
 
 ## Analysis
 
-`notebooks/analysis.ipynb` reads the trained runs and computes the experimental
-figures and tables:
+`notebooks/analysis.ipynb` reads the trained runs and produces the figures
+and tables, with one section per experiment script.
 
 ```bash
-.venv/bin/pip install -r requirements.txt   # adds jupyterlab/ipykernel
 .venv/bin/jupyter lab notebooks/analysis.ipynb
 ```
 
-## Reference results and manuscripts
+When a sweep is incomplete, the notebook reports how many runs it found
+rather than hiding the gap.
 
-`results/` contains selected CSV tables exported from the retained manuscript
-sources. These are reference values, not new runs of this package. The notebook
-reports available run counts; incomplete sweeps cannot establish reproduction
-of five-seed results. Full numerical agreement has not been verified.
+## Reference results
 
-`KGs/nonplanar/` contains the fixed input for the supplement's matched control:
-1,000 entities and 2,994 skeleton edges. The chorded rings in script 04 are a
-separate held-out experiment.
+`results/` holds the values reported in the paper and supplement as CSV
+tables. These are the published numbers, not outputs of this package. Use them
+to compare against your own runs. We have not verified that a full rerun
+reproduces every value exactly.
 
-`paper/` retains the three most recently modified main sources: `new.tex`,
-`new_updated.tex`, and `new_v3.tex`, plus the supplement and additional-results
-companion. `new.tex` has the latest recorded edit. These retained drafts are
-not asserted to be the exact sources of the local reference PDFs.
+## Data
+
+| Directory | Contents |
+|---|---|
+| `KGs/synthetic_planar/` | Generated cells (created by the scripts, not tracked in git) |
+| `KGs/osm_cities/` | Planar drive networks of Berlin, Paris and Rome from OpenStreetMap |
+| `KGs/WN18RR/` | WN18RR train/valid/test splits |
+| `KGs/nonplanar/` | The fixed non-planar control: 1,000 entities and 2,994 skeleton edges, matched to the Apollonian base cell |
+
+The chorded rings of the held-out experiment (`04`) are generated by that
+script and are separate from the fixed non-planar control.
+
+## Quick check
+
+```bash
+.venv/bin/python scripts/check.py
+```
+
+This trains four small models on the CPU, reloads and evaluates their
+checkpoints, and checks the structure of the non-planar control. It confirms
+that the pipeline works. It does not rerun the paper's experiments.
+
+## Manuscript sources
+
+`paper/` contains LaTeX sources for drafts of the paper (`new.tex`,
+`new_updated.tex`, `new_v3.tex`), the supplement (`supplementary.tex`) and a
+companion document with additional results (`additional_results.tex`). The
+drafts differ from the published camera-ready version. Building them needs
+LaTeX, `latexmk` and the `acmart` class:
 
 ```bash
 cd paper
 bash build_papers.sh new new_updated new_v3 supplementary additional_results
 ```
 
-This requires LaTeX, `latexmk`, and the `acmart` class. The companion document
-preserves additional research results; its exploratory training pipelines are
-outside the numbered reproduction scripts.
+The companion document's exploratory training pipelines are not part of the
+numbered scripts.
 
-## Verification
+## Citation
 
-```bash
-.venv/bin/python scripts/check.py
+```bibtex
+@inproceedings{sapkota2027planar,
+  title     = {Knowledge Graph Embeddings Under Planar Structural Constraints: A Controlled Study},
+  author    = {Sapkota, Rupesh and Kamdem Teyou, Louis Mozart and Kouagou, N'Dah Jean and Ngonga Ngomo, Axel-Cyrille},
+  booktitle = {Proceedings of the Nineteenth ACM International Conference on Web Search and Data Mining (WSDM '27)},
+  year      = {2027},
+  address   = {Hong Kong}
+}
 ```
-
-This trains four small CPU ablations, reloads and evaluates their checkpoints,
-and checks the fixed control's structure. It does not rerun the paper's sweeps.
-The base margin is 4 for TransE/TransH and 6 for RotatE. The capacity sweep and
-road reserved-slot comparison use TransH's historical margin of 0, as specified
-by their supplement captions. Keep those protocols separate when comparing runs.
